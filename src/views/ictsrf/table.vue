@@ -189,16 +189,28 @@
         </tbody>
       </table>
     </div>
-  </div>
-  <!-- Popup for editing service -->
-  <div v-if="editPopupVisible" class="edit-popup notprintable">
-    <h2>Edit Service</h2>
-    <div class="form-group">
-      <label class="left-label">Service By:</label>
-      <select v-model="selectedServiceBy" class="right-select">
-        <option value="95">{{ getName(95) }}</option>
-        <option value="77">{{ getName(77) }}</option>
-      </select>
+    <!-- Popup for editing service -->
+    <div v-if="editPopupVisible" class="edit-popup">
+      <h2>Edit Service</h2>
+      <div class="form-group">
+        <label class="left-label">Service By:</label>
+        <select v-model="selectedServiceBy" class="right-select">
+          <option value="95">{{ getName(95) }}</option>
+          <option value="77">{{ getName(77) }}</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="left-label">Status:</label>
+        <select v-model="selectedStatusForEdit" class="right-select">
+          <option value="">Pending</option>
+          <option value="On-going">On-going</option>
+          <option value="Done">Done</option>
+        </select>
+      </div>
+      <div class="button-group">
+        <button class="action-button2" @click="updateService">Update</button>
+        <button class="action-button2" @click="editPopupVisible = false">Cancel</button>
+      </div>
     </div>
     <div class="form-group">
       <label class="left-label">Status:</label>
@@ -329,7 +341,6 @@ import ICTSFFview from "./ICTSFFview.vue";
 import feedback from "./feedbackform.vue";
 import AcknowledgeForm from "./AcknowledgeForm.vue";
 import AcknowledgePDF from "./AcknowledgePDF.vue";
-
 import { API_BASE_URL } from "@/config";
 import { useAuthStore } from "@/store/auth";
 

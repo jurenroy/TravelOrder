@@ -567,9 +567,12 @@ button:disabled {
   .time-cell {
     height: 50%;
   }
+<<<<<<< HEAD
   .hideitpls{
     display: none;
   }
+=======
+>>>>>>> b772af997aef4574fab272976b165258eb214343
 }
 @media print {
   .dtr-table,

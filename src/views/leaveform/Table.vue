@@ -174,14 +174,13 @@
       </div>
     </div>
 
-    <div v-if="showDeleteModal" class="modal-overlay">
+    <div v-if="showDeleteModal" class="note">
   <div class="modal-box">
     <p>Are you sure you want to delete this leave form?</p>
 
-    <div class="modal-actions">
-      <!-- <button @click="deleteLeaveForm" class="save-btn">Yes, Delete</button> -->
-      <button @click="cancelLeaveForm" class="save-btn">Yes, Cancel</button>
-      <button @click="cancelDelete" class="option-btn">Close</button>
+    <div class="butokz">
+      <button @click="deleteLeaveForm" class="save-btn">Yes, Delete</button>
+      <button @click="cancelDelete" class="option-btn">Cancel</button>
     </div>
   </div>
 </div>
@@ -323,7 +322,7 @@
                     Certification
                   </button>
                 </td>
-                <td v-if="[15,21,45,48, 3,5].includes(this.nameId)" class="status-actions">
+                <td v-if="[15,21,45,48, 3,76,5].includes(this.nameId)" class="status-actions">
                   <button v-if="!item.recommendation && item.name_id !== this.nameId"
                     @click="recommendation(item.leaveform_id,item.type)"
                     :style="{
@@ -335,7 +334,7 @@
                     Recommend
                   </button>
                 </td>
-                <td v-if="((nameId == 98) && !item.appsig)" class="status-actions">
+                <td v-if="((nameId == 20 || nameId == 76) && !item.appsig)" class="status-actions">
                   <button 
                     @click="approve(item.leaveform_id,item.type)"
                     :style="{
@@ -347,14 +346,9 @@
                     Approve
                   </button>
                 </td>
-                <!-- <td class="status-actions" v-if="nameId == 24 || nameId == 76 || nameId == 97 || (nameId == item.name_id && !item.asof)">
+                <td class="status-actions" v-if="nameId == 24 || nameId == 76">
                 <button @click="confirmDelete(item.leaveform_id)">
                   Delete
-                </button>
-                </td> -->
-                <td class="status-actions" v-if="nameId == 24 || nameId == 76 || nameId == 97 || (nameId == item.name_id && !item.asof)">
-                <button @click="confirmDelete(item.leaveform_id)">
-                  Cancel
                 </button>
                 </td>
                 
@@ -458,8 +452,7 @@
         recov: '',
         apprv: '',
         showDeleteModal: false,
-        selectedLeaveId: null,
-        upcoming: '',
+        selectedLeaveId: null
       };
     },
     created() {

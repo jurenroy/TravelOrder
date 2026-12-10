@@ -58,7 +58,7 @@
         </div>
   
         <!-- Vacation / Special Privilege Leave Details -->
-        <div v-if="form.type === 'Vacation Leave' || form.type === 'Special Privilege Leave'" class="form-row">
+        <div v-if="form.type === 'Vacation Leave' || form.type === 'Special Privilege Leave' || form.type === 'Wellness Leave'" class="form-row">
           <div class="form-group" v-if="form.detail == 'Within the Philippines'">
             <label for="withinPH">Within the Philippines</label>
             <input type="text" id="withinPH" v-model="form.withinPH" placeholder="Specify location" required/>

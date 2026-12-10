@@ -529,6 +529,13 @@ if (form.value.type == 'Wellness Leave' && lateDays > 30) {
   alert('Wellness Leave can only be filed within 3 days after the leave date');
   return;
 }
+    // Compare the first selected date with today
+    if (form.value.type == 'Vacation Leave' && daysDifference < 5) {
+      form.value.type = '';  // Clear form.type (disallow vacation leave)
+      alert('Cannot File Vacation Leave less than 5 days from date of filing')
+      return
+    }
+    
 
       formDisable.value = true
       pleaseWait.value = true

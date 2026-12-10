@@ -61,6 +61,30 @@ const routes = [
         meta: { requiresAuth: false }
       },
       {
+        path: '/payslipreg',
+        name: 'payslipreg',
+        component: payslipreg,
+        meta: { requiresAuth: true }
+      },
+      {
+        path: '/payslipcos',
+        name: 'payslipcos',
+        component: payslipcos,
+        meta: { requiresAuth: true }
+      },
+      {
+        path: '/payslip',
+        name: 'payslip',
+        component: payslip,
+        meta: { requiresAuth: true }
+      },
+      {
+        path: '/dtr',
+        name: 'dtr',
+        component: attendance,
+        meta: { requiresAuth: true }
+      },
+      {
         path: '/services',
         name: 'services',
         component: Services,
@@ -287,6 +311,8 @@ router.beforeEach((to, from, next) => {
     document.title = 'Travel Clearance Form';
   } else if (to.name === 'AuditTrails' ){
     document.title = 'Audit Trails';
+  } else if (to.name === 'dtr' ){
+    document.title = 'Daily Time Record';
   }else {
     document.title = 'MGB Application Form';
   }
