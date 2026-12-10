@@ -8,7 +8,7 @@
             <div class="form-row">
               <div class="form-group">
                 <label>RSO Number:</label>
-                <input type="text" v-model="rsoData.rso_number" :readonly="isEditMode" required />
+                <input type="text" v-model="rsoData.rso_number"  required />
               </div>
 
               <div class="form-group">
@@ -22,7 +22,7 @@
               <textarea v-model="rsoData.rso_subject" required rows="4"></textarea>
             </div>
 
-            <div class="form-row">
+            <!-- <div class="form-row">
               <div class="form-group">
                 <label>Scheduled Dates From:</label>
                 <input type="date" v-model="rsoData.rso_scheduled_dates_from" />
@@ -32,6 +32,79 @@
                 <label>Scheduled Dates To:</label>
                 <input type="date" v-model="rsoData.rso_scheduled_dates_to" />
               </div>
+            </div> -->
+            <div class="form-row">
+              
+<div class="form-group">
+  <label>Scheduled Dates</label>
+
+  <!-- Selection Mode Toggle -->
+  <div class="date-toggle">
+  <button
+    type="button"
+    :class="{ active: dateSelectionMode === 'multiple' }"
+    @click="switchDateMode('multiple')"
+  >
+    Select Dates
+  </button>
+
+  <button
+    type="button"
+    :class="{ active: dateSelectionMode === 'range' }"
+    @click="switchDateMode('range')"
+  >
+    Select Range
+  </button>
+</div>
+
+  <!-- Multiple Individual Dates -->
+  <div v-if="dateSelectionMode === 'multiple'">
+
+  <input
+    type="date"
+    v-model="selectedDate"
+    @change="handleDateChange"
+  />
+
+  <div class="selected-dates" v-if="inclusiveDates.length > 0">
+    <span
+      v-for="(date, index) in inclusiveDates"
+      :key="date"
+      class="date-chip"
+    >
+      {{ formatDate(date) }}
+
+      <button
+        type="button"
+        @click="removeInclusiveDate(index)"
+      >
+        ×
+      </button>
+    </span>
+  </div>
+
+</div>
+
+  <!-- Date Range -->
+  <div v-if="dateSelectionMode === 'range'">
+
+  <div class="range-container">
+
+    <div>
+      <label>From:</label>
+      <input type="date" v-model="rangeStart" />
+    </div>
+
+    <div>
+      <label>To:</label>
+      <input type="date" v-model="rangeEnd" />
+    </div>
+
+  </div>
+
+</div>
+</div>
+
             </div>
 
             <div class="form-group">
@@ -71,6 +144,26 @@
               </div>
               <div v-if="rsoData.scan_copy_url" class="scan-copy-display">
                 <img :src="`${API_BASE_URL}/storage/rso/${rsoData.scan_copy_url}`" alt="Scan Copy" @click="openImageModal" style="cursor: pointer; max-width: 200px; border: 1px solid #ccc; border-radius: 8px;" />
+              </div>
+            </div>
+            <div class="form-group" v-if="selectedFile">
+              <label>Attachments (Multiple Files):</label>
+
+              <input
+                type="file"
+                multiple
+                @change="handleMultipleFiles"
+              />
+
+              <div v-if="selectedFiles.length" class="file-list">
+                <div
+                  v-for="(file, index) in selectedFiles"
+                  :key="index"
+                  class="file-item"
+                >
+                  <span>{{ file.name }}</span>
+                  <button type="button" @click="removeFile(index)">Remove</button>
+                </div>
               </div>
             </div>
 
@@ -121,10 +214,12 @@
           rso_subject: '',
           rso_scheduled_dates_from: '',
           rso_scheduled_dates_to: '',
+          inclusivedates: '',
           rso_name: '',
           scan_copy_url: ''
         },
-        selectedFile: null,
+        selectedFile: '',
+        selectedFiles: [],
         isProcessingFile: false,
         processingMessage: '',
         extractedText: '',
@@ -134,10 +229,104 @@
         personnelSearch: '',
         filteredPersonnel: [],
         showDropdown: false,
-        isImageModalOpen: false
+        isImageModalOpen: false,
+        dateSelectionMode: 'range',
+
+// Individual selected dates
+inclusiveDates: [],
+
+// Date picker temporary value
+selectedDate: '',
+
+// Range selection
+rangeStart: '',
+rangeEnd: '',
       };
     },
     methods: {
+      switchDateMode(mode) {
+
+  // Don't do anything if the user clicks the current mode
+  if (this.dateSelectionMode === mode) return;
+
+  // Clear ALL previous date selections
+  this.inclusiveDates = [];
+  this.selectedDate = '';
+
+  this.rangeStart = '';
+  this.rangeEnd = '';
+
+  // Clear saved RSO date attributes too
+  this.rsoData.inclusivedates = '';
+  this.rsoData.rso_scheduled_dates_from = '';
+  this.rsoData.rso_scheduled_dates_to = '';
+
+  // Change selection mode
+  this.dateSelectionMode = mode;
+},
+      handleDateChange() {
+  if (!this.selectedDate) return;
+
+  // Prevent duplicate dates
+  if (!this.inclusiveDates.includes(this.selectedDate)) {
+    this.inclusiveDates.push(this.selectedDate);
+
+    // Sort dates chronologically
+    this.inclusiveDates.sort();
+  }
+
+  this.selectedDate = '';
+},
+
+removeInclusiveDate(index) {
+  this.inclusiveDates.splice(index, 1);
+},
+
+formatDate(date) {
+  const options = {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric'
+  };
+
+  return new Date(date + 'T00:00:00')
+    .toLocaleDateString('en-US', options);
+},
+
+applyDateRange() {
+  if (!this.rangeStart || !this.rangeEnd) {
+    alert('Please select both start and end dates.');
+    return;
+  }
+
+  if (this.rangeStart > this.rangeEnd) {
+    alert('End date cannot be earlier than start date.');
+    return;
+  }
+
+  const dates = [];
+  let current = new Date(this.rangeStart + 'T00:00:00');
+  const end = new Date(this.rangeEnd + 'T00:00:00');
+
+  while (current <= end) {
+    const year = current.getFullYear();
+    const month = String(current.getMonth() + 1).padStart(2, '0');
+    const day = String(current.getDate()).padStart(2, '0');
+
+    dates.push(`${year}-${month}-${day}`);
+
+    current.setDate(current.getDate() + 1);
+  }
+
+  this.inclusiveDates = dates;
+},
+      handleMultipleFiles(event) {
+  this.selectedFiles = Array.from(event.target.files);
+},
+
+removeFile(index) {
+  this.selectedFiles.splice(index, 1);
+},
       openCreateModal() {
         this.isModalOpen = true;
         this.isEditMode = false;
@@ -154,7 +343,23 @@
       openEditModal(rso) {
         this.isModalOpen = true;
         this.isEditMode = true;
-        this.rsoData = { ...rso };
+        // fill rsoData first
+    this.rsoData = {...rso,};
+
+    // Convert "77, 5" -> [77, 5]
+    const ids = this.rsoData.rso_name
+        .split(',')
+        .map(id => Number(id.trim()));
+
+    // Find matching personnel objects
+    this.selectedPersonnel = this.allPersonnel.filter(person =>
+        ids.includes(person.name_id)
+    );
+
+    console.log(this.selectedPersonnel);
+
+    console.log(this.rsoData.rso_name);
+    console.log(this.selectedPersonnel);
       },
       async handleFileUpload(event) {
         this.selectedFile = event.target.files[0];
@@ -223,10 +428,10 @@
               }
 
               // For now, just populate with null values for other fields - will implement more extraction later
-              this.rsoData.rso_number = null;
-              this.rsoData.rso_date = null;
-              this.rsoData.rso_scheduled_dates_from = null;
-              this.rsoData.rso_scheduled_dates_to = null;
+              // this.rsoData.rso_number = null;
+              // this.rsoData.rso_date = null;
+              // this.rsoData.rso_scheduled_dates_from = null;
+              // this.rsoData.rso_scheduled_dates_to = null;
 
               this.isProcessingFile = false;
               this.processingMessage = '';
@@ -245,6 +450,36 @@
         try {
           const formData = new FormData();
 
+          if (this.dateSelectionMode === 'range') {
+
+  if (!this.rangeStart || !this.rangeEnd) {
+    alert('Please select a start date and end date.');
+    return;
+  }
+
+  if (this.rangeStart > this.rangeEnd) {
+    alert('End date cannot be earlier than start date.');
+    return;
+  }
+
+  // Save range only
+  this.rsoData.rso_scheduled_dates_from = this.rangeStart;
+  this.rsoData.rso_scheduled_dates_to = this.rangeEnd;
+
+  this.rsoData.inclusivedates = '';
+
+} else {
+
+  
+
+  // Save individual dates only
+  this.rsoData.inclusivedates = JSON.stringify(this.inclusiveDates);
+
+  this.rsoData.rso_scheduled_dates_from = '';
+  this.rsoData.rso_scheduled_dates_to = '';
+
+}
+
           // Append all RSO data fields
           for (let key in this.rsoData) {
             if (this.rsoData[key] !== null && this.rsoData[key] !== undefined) {
@@ -252,10 +487,17 @@
             }
           }
 
-          // Append file if selected
-          if (this.selectedFile) {
-            formData.append('rso_scan_copy', this.selectedFile);
-          }
+          // Append all uploaded files (main + attachments)
+    const allFiles = [];
+    if (this.selectedFile) allFiles.push(this.selectedFile); // main OCR file
+    if (this.selectedFiles && this.selectedFiles.length > 0) {
+      allFiles.push(...this.selectedFiles); // additional attachments
+    }
+
+    allFiles.forEach(file => {
+      formData.append('rso_scan_copy[]', file); // backend expects 'files' array
+    });
+    
 
           let response;
 
@@ -352,6 +594,7 @@
       updateRsoName() {
         // Convert selected personnel to comma-separated string of name_ids
         this.rsoData.rso_name = this.selectedPersonnel.map(person => person.name_id).join(', ');
+        console.log(this.rsoData.rso_name)
       }
     }
   };
@@ -365,6 +608,103 @@
     margin: 0;
     padding: 0;
   }
+  
+.date-toggle {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.date-toggle button {
+  flex: 1;
+  padding: 10px;
+  border: 1px solid #000;
+  border-radius: 8px;
+  cursor: pointer;
+  background: white;
+  font-weight: bold;
+}
+
+.date-toggle button.active {
+  background: linear-gradient(135deg, #000000, #3d2b00);
+  color: #ffd700;
+  border: 1px solid #ffd700;
+
+  box-shadow:
+    0 0 5px #ffd700,
+    0 0 12px rgba(255, 215, 0, 0.8),
+    0 0 25px rgba(255, 215, 0, 0.5),
+    inset 0 0 10px rgba(255, 215, 0, 0.2);
+
+  text-shadow: 0 0 8px rgba(255, 215, 0, 0.9);
+
+  transition: all 0.3s ease;
+}
+
+.date-picker-container {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: white;
+  padding: 10px;
+  border-radius: 8px;
+}
+
+.date-picker-container input {
+  width: auto;
+  cursor: pointer;
+}
+
+.selected-dates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 12px;
+  padding: 10px;
+  background: white;
+  border-radius: 8px;
+}
+
+.date-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 30px;
+  gap: 4px;
+  padding: 0px 10px;
+  background: #000;
+  color: white;
+  border-radius: 10px;
+  font-size: 12px;
+}
+
+.date-chip button {
+  background: transparent;
+  border: none;
+  color: white;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.range-container {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: end;
+}
+
+.range-container > div {
+  flex: 1;
+  min-width: 150px;
+}
+
+.range-container button {
+  padding: 10px 18px;
+  background: black;
+  color: white;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
   .outer{
     display: flex;
     justify-content: center;

@@ -453,13 +453,14 @@ onBeforeUnmount(() => {
   <style>
   .global-feed-container {
   width: 100%;
-  overflow: hidden;
+  overflow: auto;
 }
 
 .global-card-container {
   width: 100%;
   padding-bottom: 2rem;
   overflow-y: scroll; /* Makes the container scrollable */
+  scrollbar-width: none;
   height: 93vh;  /* Full viewport height */
 }
 

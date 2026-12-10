@@ -19,6 +19,21 @@
     @close="closeClearanceModal"
     @clearanceCreated="handleClearanceCreated"
   />
+  <div v-if="showDeleteModal" class="note-modal">
+  <div class="modal-box">
+    <p>Are you sure you want to delete this Travel Order? {{ selectedTravelId }}</p>
+
+    <div class="butokz" style="display: flex; justify-content: space-evenly;">
+      <button @click="deleteForm" class="save-btn">
+        Yes, Delete
+      </button>
+
+      <button @click="cancelDelete" class="option-btn">
+        Cancel
+      </button>
+    </div>
+  </div>
+</div>
 
   <div class="luxury-container">
   
@@ -52,7 +67,7 @@
       <input class="luxury-search-input" type="text" v-model="searchQuery" @keyup.enter="fetchData(true) "placeholder="Search TO number or Name" />
     </div>
     
-    <button v-if="mawala && [2, 15, 24, 76, 39].includes(nameId)" class="luxury-btn" @click="downloadCSV">
+    <button v-if="mawala && [2, 15, 24, 76, 100].includes(nameId)" class="luxury-btn" @click="downloadCSV">
       <div class="luxury-btn-icon">
         <img class="luxury-download-icon" src="../../assets/download_excel.png" alt="Download" />
       </div>
@@ -66,7 +81,7 @@
   <table>
     <thead>
       <tr>
-        <th>TO No.{{selectedTravelOrderId}}</th>
+        <th>TO No.</th>
         <th>Name</th>
         <th>Date</th>
         <th>Destination</th>
@@ -86,12 +101,21 @@
         <td>{{ item.purpose }}</td>
         <td>{{ item.departure }}</td>
         <td>{{ item.arrival }}</td>
-        <td v-if="isInitialNull(item)" class="status-pending">
+        <td v-if="item.cancelled == 1" class="status-pending">
+                <img
+                  src="../../assets/close.png"
+                  alt="Pending"
+                  class="status-icon"
+                />
+                Cancelled
+                <span v-if='item.cancelled_by'>by {{ getName(parseInt(item.cancelled_by)) }}</span>
+              </td>
+        <td v-if="isInitialNull(item) && item.cancelled !== 1" class="status-pending">
           <img src="../../assets/close.png" alt="Pending" class="status-icon">
-          For Initial by: <span v-if="[15,21,45,5, 3].includes(item.name_id)">RD</span> <span v-else-if="[2,39,3,8,42,34,29,52,51,36,5,47,17].includes(item.name_id) && item.intervals == 1">DC</span> <span v-else-if="item.intervals == 1">DC</span> <span v-else>SC</span>
+          For Initial by: <span v-if="[15,21,45,5, 3].includes(item.name_id)">RD</span> <span v-else-if="[2,100,3,8,42,34,29,52,51,36,5,47,17].includes(item.name_id) && item.intervals == 1">DC</span> <span v-else-if="item.intervals == 1">DC</span> <span v-else>SC</span>
         </td>
         
-        <td v-if="!isInitialNull(item)">
+        <td v-if="!isInitialNull(item) && item.cancelled !== 1">
           <p v-if="isInitialized(item)">
           <img src="../../assets/check.png" alt="Approved" class="status-icon">
           {{ item.initial.charAt(0).toUpperCase() + item.initial.slice(1) }} 
@@ -169,12 +193,12 @@
         </td>
 
         <!-- Signature Actions -->
-        <td v-if="([15,20,21,45,5, 3].includes(nameId) && item.note !== null && item.signature1 == null && ![15, 21, 45, 5, 3].includes(item.name_id) && item.division_id !== 5 && item.intervals == 0) || (nameId == 15 && item.note !== null && item.signature1 == null && item.intervals == 1)" class="status-actions">
+        <td v-if="([15,98,21,45,5, 3].includes(nameId) && item.note !== null && item.signature1 == null && ![15, 21, 45, 5, 3].includes(item.name_id) && item.division_id !== 5 && item.intervals == 0) || (nameId == 15 && item.note !== null && item.signature1 == null && item.intervals == 1)" class="status-actions">
           <!-- <button @click="signature1(item.travel_order_id)">{{ sub.name_id === bus.name_id ? 'Approve' : 'Recommend' }}</button> -->
           <button @click="signature1(item.travel_order_id)">Recommend</button>
         </td>
 
-        <td v-if="nameId == 20 && item.note !== null && item.signature1 == null && item.intervals == 1 && [15, 21, 45, 5, 3].includes(item.name_id)" class="status-actions">
+        <td v-if="nameId == 98 && item.note !== null && item.signature1 == null && item.intervals == 1 && [15, 21, 45, 5, 3].includes(item.name_id)" class="status-actions">
           <button @click="signature11(item.travel_order_id, item.name_id)">Recommends CAO</button>
         </td>
 
@@ -189,29 +213,53 @@
         <td v-if="item.note !== null && currentNoteId !== item.travel_order_id" class="status-actions">
           <button @click="openViewNoteModal(item.note, item.travel_order_id)">View Note</button>
         </td>
-
-        <td v-if="(((employees.rd || nameId == 20) && item.note !== null && item.name_id !== 20 && item.signature2 === null) &&
+        <td v-if="(((employees[0].rd || nameId == 98) && item.note !== null && item.name_id !== 98 && item.signature2 === null) &&
         ((item.signature1 !== null && item.division_id !== 5) || //done reco to be p
         (item.signature2 === null && item.division_id === 5) || //ord to be reco
         (item.signature1 !== null && item.division_id === 5 && item.intervals == 1)||
         ([15, 21, 45, 5, 3].includes(item.name_id) && item.note !== null)))" class="status-actions">
-          <button @click="signature2(item.travel_order_id)">Approve</button>
+          <button @click="signature2(item.travel_order_id)">Approve </button>
         </td>
 
-        <td v-if="(isSectionChief(nameId) && selectedTravelOrderId != item.travel_order_id && item.initial === null && this.nameId !== item.name_id) || ([15,21,45,5, 3].includes(this.nameId) && item.initial === null && item.intervals == 1 && this.nameId !== item.name_id) || ([20].includes(this.nameId) && item.initial === null && item.intervals == 1 && item.aor == 1 && this.nameId !== item.name_id)" class="status-actions">
+        <td v-if="(isSectionChief(nameId) && selectedTravelOrderId != item.travel_order_id && item.initial === null && this.nameId !== item.name_id) || ([15,21,45,5, 3,98].includes(this.nameId) && item.initial === null && item.intervals == 1 && this.nameId !== item.name_id) || ([98].includes(this.nameId) && item.initial === null && item.intervals == 1 && item.aor == 1 && this.nameId !== item.name_id)" class="status-actions">
           <button @click="initialize(item.travel_order_id)">Initial</button>
         </td>
+        <td class="status-actions" v-if="!item.cancelled">
+                <button @click="openCancelModal(item.travel_order_id)">
+                  Cancel 
+                </button>
+              </td>
 
         <td v-if="(isValidUrl(item.link))" class="status-actions">
           <button @click="openNewTab(item.link)">Open attachments</button>
         </td>
+        <td class="status-actions" v-if="1 == 76">
+          <button @click="confirmDelete(item.travel_order_id)">
+            Delete
+          </button>
+        </td>
       </tr>
     </tbody>
   </table>
-  <h1 v-if="reversedFormData.length == 0" class="no-match">NO MATCH FOUND</h1>
+  <!-- <h1 v-if="reversedFormData.length == 0" class="no-match">NO MATCH FOUND</h1> -->
+  <h1 style="text-align: center; margin-bottom: 0px;" v-if="reversedFormData.length == 0">NO MATCH FOUND</h1>
+  <!-- <h2 style="text-align: center; margin-bottom: 0px; cursor: pointer; text-decoration: underline;" v-if="reversedFormData.length == 0" @click="fetchUpcomingDocuments">upcoming documents</h2> -->
 </div>
 </div>
 
+  </div>
+  <div v-if="showCancelModal" class="modal-overlay">
+    <div class="modal-box">
+      <h3>Are you sure you want to cancel this travel order?</h3>
+
+      <div class="modal-actions">
+        <button class="btn-cancel" @click="confirmCancel">Cancel</button>
+
+        <button class="btn-close" @click="showCancelModal = false">
+          Close
+        </button>
+      </div>
+    </div>
   </div>
   <div v-show="selectedTravelOrderId && selectedPDFtype=='to'" class="prent full-screen">
     <!-- <div class="buttons">
@@ -219,7 +267,7 @@
       <button @click="close">Close PDF</button>
     </div> -->
     
-      <pdf :travel_order_id="selectedTravelOrderId"></pdf>
+      <pdf :travel_order_id="selectedTravelOrderId" :reference_data="referencedata"></pdf>
     </div>
     <div v-show="selectedTravelOrderId && selectedPDFtype=='tc'" class="prent full-screen">
     <travelclearancepdf :clearance_id="selectedTravelOrderId"></travelclearancepdf>
@@ -237,7 +285,7 @@ import NoteModal from '@/components/note/Note.vue';
 import TravelClearanceModal from './TravelClearanceModal.vue';
 import ItemIndicators from '@/components/validators/TravelOrderTable.js';
 import travelclearancepdf from './TravelClearancePDF.vue';
-import { API_BASE_URL } from '../../config'
+import { API_BASE_URL, WS_BASE_URL } from '../../config'
 import { useAuthStore } from '../../store/auth';
 import { f } from 'html2pdf.js';
 import { usePendingStore } from '@/store/pending';
@@ -260,7 +308,6 @@ components: {
 },
 mounted() {
   this.fetchEmployees();
-  this.fetchNames();
   this.fetchData(true);
   this.setupWebSocket()
   window.addEventListener('afterprint', this.handleAfterPrint);
@@ -277,11 +324,11 @@ data() {
     rowOptions: [10, 20, 50, 100, 200, 500, 1000, 5000, 10000], // Options for number of rows to fetch
     selectedStatus: 'Pending',
     optionsEmp: ['Pending', 'Done', 'All'],
-    options: ['Pending', 'Done', 'Me'],
-    sectionChiefIds: [39, 2,  8, 42, 34, 29, 36, 48, 16, 47],
+    options: ['Pending', 'Done','Cancelled', 'Me'],
+    sectionChiefIds: [100, 2,  8, 42, 34, 29, 36, 48, 16, 47],
     members: [
       [23, 25, 35, 70, 64, 78], 
-      [30, 7, 26, 18, 67, 49, 24],
+      [30, 7, 26, 18, 67, 49, 24,97],
       // [43, 40, 71, 81], temp disable 3 asis
       [32, 50, 71],
       [33, 6],
@@ -296,6 +343,7 @@ data() {
     formData: [],
     names: {},
     employees: {},
+    referencedata: {},
     selectedTravelOrderId: 0,
     selectedPDFtype: '',
     selectedTravelOrderIdEdit: 0,
@@ -322,11 +370,16 @@ data() {
     currentClearanceId: 0,
     currentClearanceData: null,
     socket: '',
+    showDeleteModal: false,
+    selectedTravelId: 0,
+    showCancelModal: false,
+      selectedCancelId: null,
   };
 },
 methods: {
   setupWebSocket() {
-      this.socket = new WebSocket('ws://202.137.117.84:8012/ws/chat/');
+      // this.socket = new WebSocket(`ws://202.137.117.84:8012/ws/chat/`);
+      this.socket = new WebSocket(`${WS_BASE_URL}`);
 
       this.socket.onopen = () => {
         console.log('WebSocket connection established');
@@ -447,6 +500,30 @@ methods: {
       window.open(link, '_blank'); // Opens the link in a new tab
     }
   },
+  openCancelModal(id) {
+      this.selectedCancelId = id;
+      this.showCancelModal = true;
+    },
+
+    confirmCancel() {
+      this.cancel(this.selectedCancelId);
+      this.showCancelModal = false;
+    },
+
+    cancel(cancel_id) {
+      axios
+        .post(`${API_BASE_URL}/cancel_form/${cancel_id}/${this.nameId}`)
+        .then((response) => {
+          console.log(response.data);
+
+          // optional: refresh your data
+          this.fetchData(true);
+        })
+        .catch((error) => {
+          console.error(error);
+          alert("Failed to cancel form");
+        });
+    },
   handleOtpStatus(status){
     if (status) {
       console.log(status)
@@ -530,6 +607,40 @@ methods: {
     link.click();
     document.body.removeChild(link);
   },
+  confirmDelete(id) {
+    this.selectedTravelId = id;
+    this.showDeleteModal = true;
+  },
+
+  cancelDelete() {
+    this.showDeleteModal = false;
+    this.selectedTravelId = null;
+  },
+
+  async deleteForm() {
+    try {
+      const res = await axios.delete(
+        `${API_BASE_URL}/delete_form/${this.selectedTravelId}`
+      );
+
+      console.log(res.data);
+
+      
+
+    } catch (error) {
+      console.error(error.response?.data || error.message);
+    } finally {
+      this.showDeleteModal = false;
+      this.selectedTravelOrderId = null;
+      // Refresh table data
+      this.fetchData(true);
+
+       // Remove deleted row from array
+    this.formData = this.formData.filter(
+      item => item.travel_order_id !== this.selectedTravelId
+    );
+    }
+  },
   openAddNoteModal(noteId) {
     this.currentNoteId = noteId; // Set the note ID for the new note
     this.currentNoteType = 'update_form'; // Set the type for the note
@@ -541,7 +652,7 @@ methods: {
     this.currentNoteId = noteId; // Set the note ID to view
     this.currentNoteType = 'update_form'; // Set the type based on your logic
     this.currentNoteText = noteText; // Set the existing note text
-    if ([15, 20, 21, 45, 5, 3, 37,76, 23, 64].includes(this.nameId)) {
+    if ([15,98, 21, 45, 5, 3, 37,76, 23, 64].includes(this.nameId)) {
       this.currentNoteText += "\n" + this.getName(this.nameId) + ": ";
     }
     this.isAdding = false; // Set to viewing mode
@@ -651,8 +762,8 @@ methods: {
     if (this.otpStatus) {
       const formData = new FormData();
       formData.append('signature2', this.signature);
-      formData.append('sname', this.employees.name_id);
-      formData.append('sdiv', this.employees.division_id);
+      formData.append('sname', this.employees[0].name_id);
+      formData.append('sdiv', this.employees[0].division_id);
 
       axios.post(`${API_BASE_URL}/update_form/${form_id}`, formData, {
         headers: {
@@ -711,20 +822,12 @@ methods: {
         console.error('Error fetching data:', error);
       });
   },
-  fetchNames() {
-    axios.get(`${API_BASE_URL}/get_names_json`)
-      .then(response => {
-        this.names = response.data;
-      })
-      .catch(error => {
-        console.error('Error fetching names:', error);
-      });
-  },
   fetchEmployees() {
-    axios.get(`${API_BASE_URL}/get_employees_json/${this.nameId}`)
+    axios.get(`${API_BASE_URL}/get_reference_data`)
       .then(response => {
-        this.employees = response.data;
-        console.log(this.employees)
+        this.referencedata = response.data;
+        this.names = response.data.names;
+        this.employees = response.data.employees.filter(employee => employee.name_id == this.nameId);
       })
       .catch(error => {
         console.error('Error fetching employeess:', error);
@@ -1385,7 +1488,74 @@ button:active, .action-icon:active {
   color: #777;
   padding: 30px 0;
 }
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.5);
 
+  display: flex;
+  justify-content: center;
+  align-items: center;
+
+  z-index: 9999;
+}
+
+.modal-box {
+  color: black !important;
+  background: linear-gradient(145deg, #d4af37 0%, #b8860b 50%, #d4af37 100%);
+
+  width: 400px;
+  padding: 25px;
+  border-radius: 14px;
+  text-align: center;
+
+  border: 3px solid #000;
+
+  color: #111;
+  font-weight: 600;
+
+  animation: goldShine 0.4s ease-out;
+}
+
+.modal-box h3 {
+  margin-bottom: 25px;
+  font-size: 20px;
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: center;
+  gap: 15px;
+}
+
+.btn-cancel {
+  background: red;
+  color: white;
+  border: none;
+  padding: 10px 25px;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.btn-close {
+  background: black;
+  color: white;
+  border: none;
+  padding: 10px 25px;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.btn-cancel:hover {
+  background: darkred;
+}
+
+.btn-close:hover {
+  background: #333;
+}
 @media print{
   .note-modal, .luxury-container, .buttons{
     display: none;

@@ -3,7 +3,21 @@
       <div class="a4-containerz" id="pdf-content" @contextmenu.prevent>
         <div ref="content" class="a4-contentz">
           <!-- Your content goes here -->
-          <img src="@/components/assets/hnf.png" alt="A4-sized photo" class="a4-photo" @contextmenu.prevent>
+          <img
+          v-if="!iscancelled"
+          src="@/components/assets/hnf.png"
+          alt="A4-sized photo"
+          class="a4-photo"
+          @contextmenu.prevent
+        />
+
+        <img
+          v-if="iscancelled"
+          src="@/components/assets/hnfc.png"
+          alt="A4-sized photo"
+          class="a4-photo"
+          @contextmenu.prevent
+        />
           <p class="a4-to" style="text-align: center;">TRAVEL ORDER</p>
           <p class="a4-textBold">No. <span class="a4-textspank">{{ padWithZeroes(to_num) }}-{{ yearToday}}</span></p>
               <div class="travel-info-grid">
@@ -81,20 +95,21 @@
                 is necessary and is connected with the function of the official/employee of this Division/Section/Unit.</p>
             </div>
           </div>
-            <div class="outer-container" :style="{ marginTop: '-30px', justifyContent: ((division == 'ORD' && intervals == 0 && name !== 'RODANTE B. FELINA') || (divisionChiefs.includes(name) && intervals == 0) || name == 'RODANTE B. FELINA' || name == 'LIBERTY B. DAITIA' || (sdiv - 1 == divisionNames.indexOf(division)))  ? 'flex-end' : 'space-around' }" v-if="aor == 0">
+            
+            <div class="outer-container" :style="{ marginTop: (signature1 == `${API_BASE_URL}/storage/null`) ? '-1px' : '-30px', justifyContent: (signature1 !== `${API_BASE_URL}/storage/null`) ? 'space-around' : ((division == 'ORD' && intervals == 0 && name !== 'RODANTE B. FELINA' && name !== 'ALVIN S. REQUIMIN') || (divisionChiefs.includes(name) && intervals == 0) || name == 'ALVIN S. REQUIMIN' || name == 'RODANTE B. FELINA' || name == 'LIBERTY B. DAITIA' || (sdiv - 1 == divisionNames.indexOf(division)))  ? 'flex-end' : 'space-around' }" v-if="aor == 0">
               
-              <div class="inner-container2" v-if="((!divisionChiefs.includes(name) && intervals == 0 && division !== 'ORD') && (sdiv - 1 !== divisionNames.indexOf(division)))">
+              <div class="inner-container2" v-if="signature1 !== `${API_BASE_URL}/storage/null` || ((!divisionChiefs.includes(name) && intervals == 0 && division !== 'ORD') && (sdiv - 1 !== divisionNames.indexOf(division)))">
                 <p class="recoz">Recommended by: </p>
                 <img :src="signature1" class="signatiz" v-if="signature1 !== `${API_BASE_URL}/storage/null`" @contextmenu.prevent/>
                 <p class="value"
-                  :style="{ 'font-weight': 'bold', 'margin-top': (signature1 == `${API_BASE_URL}/storage/null`) ? '40px' : '40px' }">
+                  :style="{ 'font-weight': 'bold', 'margin-top': (signature1 !== `${API_BASE_URL}/storage/null`) ? '40px' : '40px' }">
                   {{ isSignatureValid ? (division === 'MSESDD' ? divisionChiefs[3] : divisionChiefs[1]) : recommended }} </p>
                   <p style="margin-top: -10px;" v-if="isSignatureValid">Chief, {{ division }}</p>
                   <p style="margin-top: -10px;" v-else-if="isSignatureValidAsis">OIC, {{ division }}</p>
                 <p style="margin-top: -10px;" v-else>Chief, {{ division }}</p>
               </div>
     
-              <div class="inner-container2" v-if="intervals == 1 && name !== 'RODANTE B. FELINA' && name !== 'LIBERTY B. DAITIA'">
+              <div class="inner-container2" v-if="intervals == 1 && name !== 'RODANTE B. FELINA' && name !== 'ALVIN S. REQUIMIN' && name !== 'LIBERTY B. DAITIA'">
                 <p class="recoz">Recommended by:</p>
                 <img :src="signature1" class="signatiz" v-if="signature1 !== `${API_BASE_URL}/storage/null`" @contextmenu.prevent/>
                 <p class="value"
@@ -103,14 +118,28 @@
                 <p style="margin-top: -10px;">CHIEF AO</p>
               </div>
     
-              <div class="inner-container2" :style="{ marginRight: (division == 'ORD' && intervals == 0) || (divisionChiefs.includes(name) && intervals == 0) || (sdiv - 1 == divisionNames.indexOf(division)) ? '120px' : '0px' }" v-if="name !== 'RODANTE B. FELINA'">
+              <div class="inner-container2" :style="{ marginRight: (division == 'ORD' && intervals == 0) || (divisionChiefs.includes(name) && intervals == 0) || (sdiv - 1 == divisionNames.indexOf(division)) ? '120px' : '0px' }" v-if="name !== 'RODANTE B. FELINA' && name !== 'ALVIN S. REQUIMIN'">
                 <p class="aproz">Approved by:</p>
-                <p style="margin-top: -15px;" v-if="sname !== 20 && sname !== null">By Authority of the OIC, Regional
-                  Director:</p>
+                <p style="margin-top: -15px;" v-if="sname !== 20 && sname !== 98 && sname !== null">
+                    By Authority of the {{
+                        new Date(date) >= new Date('2026-05-04') &&
+                        new Date(date) <= new Date('2026-08-27')
+                            ? 'Regional Director'
+                            : 'OIC, Regional Director'
+                    }}:
+                </p>
                 <img :src="signature2" class="signatiz" v-if="signature2 !== `${API_BASE_URL}/storage/null` && aor == 0" @contextmenu.prevent/>
                 <p class="value"
-                  :style="{ 'font-weight': 'bold', 'margin-top': (signature2 == `${API_BASE_URL}/storage/null`) ? '40px' : '40px' }"
-                  v-if="sdiv == 5 || sdiv == null">RODANTE B. FELINA</p>
+                   :style="{ 'font-weight': 'bold', 'margin-top': '40px' }"
+                   v-if="sname == 20">
+                    RODANTE B. FELINA
+                </p>
+
+                <p class="value"
+                   :style="{ 'font-weight': 'bold', 'margin-top': '40px' }"
+                   v-if="sname == 98 || (sname == null)">
+                    ALVIN S. REQUIMIN
+                </p>
                 <p class="value"
                   :style="{ 'font-weight': 'bold', 'margin-top': (signature2 == `${API_BASE_URL}/storage/null`) ? '40px' : '40px' }"
                   v-if="sdiv == 4 && sdiv !== null ">ALVIN M. VILLANUEVA</p>
@@ -125,21 +154,29 @@
                   v-if="sdiv == 2 && sdiv !== null ">LIBERTY B.DAITIA</p>
                 <p class="value"
                   :style="{ 'font-weight': 'bold', 'margin-top': (signature2 == `${API_BASE_URL}/storage/null`) ? '40px' : '40px' }"
-                  v-if="sdiv == 1 && sdiv !== null ">JANICE B.FUROG</p>
-                <p style="margin-top: -10px;" v-if="sdiv == 5 || sdiv == null">OIC, Regional Director</p>
+                  v-if="sdiv == 1 && sdiv !== null ">JANICE F. GADIA</p>
+                <p style="margin-top: -10px;" v-if="sdiv == 5 || sdiv == null">
+    {{
+        sname == 98 || sname == null
+            ? 'OIC, Regional Director'
+            : (new Date(date) < new Date('2026-05-04')
+                ? 'OIC, Regional Director'
+                : 'Regional Director')
+    }}
+</p>
                 <p style="margin-top: -10px;" v-if="sdiv !== 5 && sdiv !== null">{{ sname == 3 ? 'OIC' : 'Chief,'}}  {{ sdivz.division_name }}</p>
               </div>
     
-              <div class="inner-container2" :style="{ marginRight: division == 'ORD' ? '90px' : '0px' }" v-if="name == 'RODANTE B. FELINA'">
+              <div class="inner-container2" :style="{ marginRight: division == 'ORD' ? '90px' : '0px' }" v-if="name == 'RODANTE B. FELINA' || name == 'ALVIN S. REQUIMIN'">
                 <p class="aproz">Approved by:</p>
                 <img :src="signature2" class="signatiz" v-if="signature2 !== `${API_BASE_URL}/storage/null` && aor == 0 && 2==1" @contextmenu.prevent/>
                 <p class="value"
                   :style="{ 'font-weight': 'bold', 'margin-top': (signature2 == `${API_BASE_URL}/storage/null`) ? '40px' : '40px' }"
-                >HENRY A. ADORNADO, PhD</p>
-                <p style="margin-top: -10px;">Regional Executive Director</p>
+                >{{ redSignatureName }}</p>
+                <p style="margin-top: -10px;">{{ redSignatureTitle }}</p>
               </div>
             </div>
-            <div class="outer-container" :style="{ marginTop: '-30px', justifyContent: (((division == 'ORD' && intervals == 0) || (name=='LIBERTY B. DAITIA' && intervals == 0)) && !(name=='RODANTE B. FELINA' && intervals == 1)) || (divisionChiefs.includes(name) && intervals == 0) ? 'flex-end' : 'space-around' }" v-if="aor == 1">
+            <div class="outer-container" :style="{ marginTop: '-30px', justifyContent: (((division == 'ORD' && intervals == 0) || (name=='LIBERTY B. DAITIA' && intervals == 0)) && !((name=='RODANTE B. FELINA' || name == 'ALVIN S. REQUIMIN') && intervals == 1)) || (divisionChiefs.includes(name) && intervals == 0) ? 'flex-end' : 'space-around' }" v-if="aor == 1">
     
               <div class="inner-container2" v-if="divisionChiefs.includes(name) && intervals == 1">
                 <p class="recoz">Recommended by:</p>
@@ -170,14 +207,29 @@
                 <p style="margin-top: -10px;">CHIEF AO</p>
               </div>
     
-              <div class="inner-container2" :style="{ marginRight: (division == 'ORD' && intervals == 0) || divisionChiefs.includes(name) ? '120px' : '0px' }" v-if="((divisionChiefs.includes(name) && intervals == 0) || !divisionChiefs.includes(name)) && name != 'RODANTE B. FELINA'">
+              <div class="inner-container2" :style="{ marginRight: (division == 'ORD' && intervals == 0) || divisionChiefs.includes(name) ? '120px' : '0px' }" v-if="((divisionChiefs.includes(name) && intervals == 0) || !divisionChiefs.includes(name)) && name != 'RODANTE B. FELINA' && name !== 'ALVIN S. REQUIMIN'">
                 <p class="aproz">Approved by:</p>
-                <p style="margin-top: -15px;" v-if="sname !== 20 && sname !== null">By Authority of the OIC, Regional
-                  Director:</p>
+                <p style="margin-top: -10px;" v-if="sdiv == 5 || sdiv == null">
+    {{
+        sname == 98 || sname == null
+            ? 'OIC, Regional Director'
+            : (new Date(date) < new Date('2026-05-04')
+                ? 'OIC, Regional Director'
+                : 'Regional Director')
+    }}
+</p>
                 <img :src="signature2" class="signatiz" v-if="signature2 !== `${API_BASE_URL}/storage/null`" @contextmenu.prevent/>
                 <p class="value"
-                  :style="{ 'font-weight': 'bold', 'margin-top': (signature2 == `${API_BASE_URL}/storage/null`) ? '40px' : '40px' }"
-                  v-if="sdiv == 5 || sdiv == null">RODANTE B. FELINA </p>
+                   :style="{ 'font-weight': 'bold', 'margin-top': '40px' }"
+                   v-if="sname == 20">
+                    RODANTE B. FELINA
+                </p>
+
+                <p class="value"
+                   :style="{ 'font-weight': 'bold', 'margin-top': '40px' }"
+                   v-if="sname == 98 || (sname == null)">
+                    ALVIN S. REQUIMIN
+                </p>
                 <p class="value"
                   :style="{ 'font-weight': 'bold', 'margin-top': (signature2 == `${API_BASE_URL}/storage/null`) ? '40px' : '40px' }"
                   v-if="sdiv == 4 && sdiv !== null ">ALVIN M. VILLANUEVA</p>
@@ -192,8 +244,16 @@
                   v-if="sdiv == 2 && sdiv !== null ">LIBERTY B.DAITIA</p>
                 <p class="value"
                   :style="{ 'font-weight': 'bold', 'margin-top': (signature2 == `${API_BASE_URL}/storage/null`) ? '40px' : '40px' }"
-                  v-if="sdiv == 1 && sdiv !== null ">JANICE B.FUROG</p>
-                <p style="margin-top: -10px;" v-if="sdiv == 5 || sdiv == null">OIC, Regional Director</p>
+                  v-if="sdiv == 1 && sdiv !== null ">JANICE F. GADIA</p>
+                <p style="margin-top: -10px;" v-if="sdiv == 5 || sdiv == null">
+    {{
+        sname == 98 || sname == null
+            ? 'OIC, Regional Director'
+            : (new Date(date) < new Date('2026-05-04')
+                ? 'OIC, Regional Director'
+                : 'Regional Director')
+    }}
+</p>
                 <p style="margin-top: -10px;" v-if="sdiv !== 5 && sdiv !== null">{{ sname == 3 ? 'OIC' : 'Chief,'}}  {{ sdivz.division_name }}</p>
               </div>
     
@@ -206,7 +266,7 @@
                 <p style="margin-top: -10px;">OIC, Bureau Director</p>
               </div>
     
-              <div class="inner-container2" :style="{ marginRight: division == 'ORD' ? '90px' : '0px' }" v-if="name == 'RODANTE B. FELINA' && intervals == 0">
+              <div class="inner-container2" :style="{ marginRight: division == 'ORD' ? '90px' : '0px' }" v-if="(name == 'RODANTE B. FELINA' || name === 'ALVIN S. REQUIMIN') && intervals == 0">
                 <p class="aproz">Approved by:</p>
                 <img :src="signature2" class="signatiz" v-if="signature2 !== `${API_BASE_URL}/storage/null`" @contextmenu.prevent/>
                 <p class="value"
@@ -255,7 +315,11 @@
     import { vShow } from 'vue';
     export default {
       props: {
-        travel_order_id: String
+        travel_order_id: String,
+        reference_data: {
+          type: Object,
+          default: () => ({})
+        }
       },
       data() {
         return {
@@ -281,12 +345,12 @@
           positions: [],
           divisions: [],
           employees: [],
+          accounts: [],
           recommended: '',
           recommendedID: '',
           signature1: '',
           signature2: '',
           signature3: '',
-          accounts: [],
           sname: '',
           sdiv: '',
           sdivz: '',
@@ -298,13 +362,15 @@
           divisionChiefs:[
             'LIBERTY B. DAITIA',
             'OSIN A. SINSUAT JR.',
-            'JANICE B. FUROG',
-            'ALVIN M. VILLANUEVA',
+            'JANICE F. GADIA',
+            'ALVIN M. VILLANUEV',
             'RODANTE B. FELINA',
             'JOY CHRISTINE V. ASIS',
-            'ANSHAWER D. BARA-ACAL'
+            'ANSHAWER D. BARA-ACAL',
+            'ALVIN S. REQUIMIN',
           ],
-          divisionNames: ["MMD", "FAD", "GD", "MSESDD", "ORD", "GD","MSESDD"]
+          divisionNames: ["MMD", "FAD", "GD", "MSESDD", "ORD", "GD","MSESDD", "ORD"],
+          iscancelled: false,
         };
       },
       computed: {
@@ -318,25 +384,46 @@
           console.log(filename)
           return (filename === 'wlRvkEQMDf3yS74Se7nKxXWVVxD24MD1rImmTRzW.png' || filename === 'vnQgYQSHnkICaktLsvBO78QpXjWoSzFSYlp01R5L.png'); // Check if it matches your condition
         },
+        redSignatureName() {
+  const current = new Date(this.date);
+  const gadotStart = new Date("2026-05-25");
+  const gadotEnd = new Date("2026-08-06");
+
+  if (current >= gadotStart && current <= gadotEnd) {
+    return "RONALD D. GADOT";
+  }
+
+  if (current > gadotEnd) {
+    return "PAQUITO D. MELICOR, JR.";
+  }
+
+  return "HENRY A. ADORNADO, PhD";
+},
+
+redSignatureTitle() {
+  const current = new Date(this.date);
+  const gadotStart = new Date("2026-05-25");
+  const gadotEnd = new Date("2026-08-06");
+
+  return current >= gadotStart && current <= gadotEnd
+    ? "OIC, Regional Executive Director"
+    : "Regional Executive Director";
+},
       },
+      async created() {
+    await this.fetchReference();
+
+    if (this.travel_order_id !== 0) {
+      this.fetchData(this.travel_order_id);
+    }
+  },
       mounted() {
         // Check the current route and set the class accordingly
       if (window.location.pathname === '/travelorder') {
         this.blareClass = 'blare';
       } else if (window.location.pathname === '/') {
         this.blareClass = 'blareblank';
-      }
-        // Fetch additional data
-        this.fetchNames();
-        this.fetchPositions();
-        this.fetchDivisions();
-        this.fetchEmployees();
-        this.fetchAccounts();
-        // Populate fields when the component is mounted
-        if (this.travel_order_id !== 0) {
-          this.fetchData(this.travel_order_id);
-        }
-        
+      }        
       },
       watch: {
         travel_order_id(newVal) {
@@ -344,7 +431,7 @@
           if (newVal !== 0) {
             this.fetchData(newVal);
           }
-        }
+        },
       },
       methods: {
         async generateQRCode() {
@@ -395,15 +482,7 @@
             }
           });
         },
-        fetchAccounts() {
-          axios.get(`${API_BASE_URL}/get_accounts_json`)
-            .then(response => {
-              this.accounts = response.data;
-            })
-            .catch(error => {
-              console.error('Error fetching data:', error);
-            });
-        },
+        
         fetchData() {
           axios.get(`${API_BASE_URL}/get_forms_json/${this.travel_order_id}`)
             .then(response => {
@@ -414,46 +493,23 @@
               console.error('Error fetching data:', error);
             });
         },
-        fetchNames() {
-          axios.get(`${API_BASE_URL}/get_names_json`)
-            .then(response => {
-              this.names = response.data;
-              console.log(this.names)
-            })
-            .catch(error => {
-              console.error('Error fetching names:', error);
-            });
-        },
-        fetchPositions() {
-          fetch(`${API_BASE_URL}/get_positions_json/`)
-            .then(response => response.json())
-            .then(data => {
-              this.positions = data;
-            })
-            .catch(error => {
-              console.error('Error fetching positions:', error);
-            });
-        },
-        fetchDivisions() {
-          fetch(`${API_BASE_URL}/get_divisions_json/`)
-            .then(response => response.json())
-            .then(data => {
-              this.divisions = data;
-            })
-            .catch(error => {
-              console.error('Error fetching divisions:', error);
-            });
-        },
-        fetchEmployees() {
-          fetch(`${API_BASE_URL}/get_employees_json/`)
-            .then(response => response.json())
-            .then(data => {
-              this.employees = data;
-            })
-            .catch(error => {
-              console.error('Error fetching employees:', error);
-            });
-        },
+        async fetchReference() {
+      try {
+        const response = await axios.get(
+          `${API_BASE_URL}/get_reference_data`
+        );
+
+        this.names = response.data.names;
+        this.accounts = response.data.accounts;
+        this.positions = response.data.positions;
+        this.divisions = response.data.divisions;
+        this.employees = response.data.employees;
+
+        console.log("Reference loaded");
+      } catch (error) {
+        console.error("Reference error:", error);
+      }
+    },
         getName(nameId) {
           
           const name = this.names[nameId];
@@ -508,7 +564,7 @@
             this.ala = selectedForm.ala;
             this.appropriations = selectedForm.papc;
             this.remarks = selectedForm.note;
-            
+            this.iscancelled = selectedForm.cancelled == 1;
               // If there is no colon, keep the original value or handle as needed
               this.remarks = selectedForm.note;
             

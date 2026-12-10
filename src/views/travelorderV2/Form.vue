@@ -333,63 +333,42 @@ import { useAuthStore } from '@/store/auth';
         this.link = '';
       },
       fetchData() {
-        fetch(`${API_BASE_URL}/get_names_json/`)
-          .then(response => response.json())
-          .then(data => {
-            this.names = data;
-            if (this.names) {
-              fetch(`${API_BASE_URL}/get_accounts_json/`)
-                .then(response => response.json())
-                .then(data => {
-                  if (this.accountIdz) {
-                    this.accounts = data;
-                    this.accountz = this.accounts.find(acc => parseInt(acc.account_id) === parseInt(this.accountIdz));
-                    if (this.accountz.type_id == 1) {
-                      console.log(this.accountz.type_id)
-                    } else if (this.accountz.type_id !== 1) {
-                      console.log(this.accountz.type_id)
-                      this.names = this.names.filter(nem => parseInt(nem.name_id) === parseInt(this.accountz.name_id))
-                    }
-                  } else {
-                  }
-                })
-                .catch(error => {
-                  console.error('Error fetching accounts:', error);
-                });
-            }
-          })
-          .catch(error => {
-            console.error('Error fetching names:', error);
-          });
-  
-        fetch(`${API_BASE_URL}/get_employees_json/`)
-          .then(response => response.json())
-          .then(data => {
-            this.employees = data;
-          })
-          .catch(error => {
-            console.error('Error fetching employees:', error);
-          });
-        // Fetch positions data
-        fetch(`${API_BASE_URL}/get_positions_json/`)
-          .then(response => response.json())
-          .then(data => {
-            this.positions = data;
-          })
-          .catch(error => {
-            console.error('Error fetching positions:', error);
-          });
-  
-        // Fetch divisions data
-        fetch(`${API_BASE_URL}/get_divisions_json/`)
-          .then(response => response.json())
-          .then(data => {
-            this.divisions = data;
-          })
-          .catch(error => {
-            console.error('Error fetching divisions:', error);
-          });
-      },
+  axios.get(`${API_BASE_URL}/get_reference_data/`)
+    .then(response => {
+      const data = response.data;
+
+      this.names = data.names;
+      this.employees = data.employees;
+      this.accounts = data.accounts;
+      this.positions = data.positions;
+      this.divisions = data.divisions;
+
+      if (this.accountIdz) {
+
+        this.accountz = this.accounts.find(
+          acc => parseInt(acc.account_id) === parseInt(this.accountIdz)
+        );
+
+        if (this.accountz) {
+
+          if (this.accountz.type_id == 1) {
+            console.log(this.accountz.type_id);
+
+          } else {
+            console.log(this.accountz.type_id);
+
+            this.names = this.names.filter(
+              nem => parseInt(nem.name_id) === parseInt(this.accountz.name_id)
+            );
+          }
+
+        }
+      }
+    })
+    .catch(error => {
+      console.error('Error fetching reference data:', error);
+    });
+},
     },
     watch: {
       selectedName: 'fetchSelectedEmployee',

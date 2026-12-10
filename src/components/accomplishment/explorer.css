@@ -1,0 +1,588 @@
+/* =====================================================
+   ACCOMPLISHMENT EXPLORER GLOBAL STYLE
+   Desktop + Mobile Responsive Layout
+===================================================== */
+
+
+
+*{
+
+    box-sizing:border-box;
+
+}
+
+
+
+.explorer-wrapper {
+
+    position: relative;
+
+    width:100%;
+
+    height:70vh;
+
+    overflow:hidden;
+
+}
+
+
+
+
+
+
+/*
+    LEFT EXPLORER AREA
+
+    Default:
+    Full width
+
+    When preview opens:
+    Explorer.vue controls width
+*/
+
+
+.explorer-panel {
+    width: 100%;
+    height: 100%;
+
+    display: flex;
+    flex-direction: column;
+
+}
+
+
+.explorer-header {
+    width: 100%;
+    height: 50px;
+
+    display: flex;
+    align-items: center;
+
+    padding: 0 15px;
+
+    font-weight: 600;
+
+
+    border-bottom: 1px solid #ddd;
+
+    box-sizing: border-box;
+    background: red;
+}
+
+
+.explorer-body {
+    width: 100%;
+
+    flex: 1;
+
+    overflow: hidden;
+
+    padding: 10px;
+
+    box-sizing: border-box;
+}
+
+
+/*
+    TREE DESIGN
+*/
+
+.tree-node {
+    width: 100%;
+}
+
+
+.node-row {
+    width: 100%;
+
+    min-height: 38px;
+
+    display: flex;
+    align-items: center;
+
+    padding: 6px 10px;
+
+    border-radius: 5px;
+
+    cursor: pointer;
+
+    user-select: none;
+
+    box-sizing: border-box;
+}
+
+
+
+.node-row:hover{
+
+
+    background:#75a5d4;
+
+
+}
+
+
+
+.node-row.active{
+
+
+    background:#0d6efd;
+
+    color:white;
+
+
+}
+
+
+
+.icon{
+
+
+    width:30px;
+
+    text-align:center;
+
+    font-size:18px;
+
+
+}
+
+
+
+.node-name{
+
+
+    flex:1;
+
+    overflow:hidden;
+
+    text-overflow:ellipsis;
+
+    white-space:nowrap;
+
+
+}
+
+
+
+.count{
+
+
+    margin-left:5px;
+
+    font-size:12px;
+
+    opacity:.7;
+
+
+}
+
+
+
+
+
+
+
+.children{
+
+
+    margin-left:20px;
+
+    padding-left:10px;
+
+    border-left:1px dashed #ccc;
+
+
+}
+
+
+
+
+
+
+
+
+/*
+    PREVIEW PANEL
+*/
+
+
+.preview-panel {
+
+    position: absolute;
+
+    top: 0;
+
+    right: 0;
+
+    width: 45%;
+
+    height: 100%;
+
+    background: white;
+
+    border-left: 1px solid #ddd;
+
+    z-index: 50;
+
+    display: flex;
+
+    flex-direction: column;
+
+}
+
+@media print{
+    .preview-panel {
+        all: unset !important;
+    }
+}
+
+.preview-header{
+
+
+    height:50px;
+
+    display:flex;
+
+    align-items:center;
+
+    justify-content:space-between;
+
+    padding:0 15px;
+
+
+    border-bottom:1px solid #ddd;
+
+
+}
+
+
+
+.close-preview{
+
+
+    width:34px;
+
+    height:34px;
+
+    border-radius:50%;
+
+    border:none;
+
+    background:#dc3545;
+
+    color:white;
+
+    cursor:pointer;
+
+    font-size:16px;
+
+
+}
+
+
+
+
+
+
+
+
+/*
+    PREVIEW CONTENT
+*/
+
+
+
+.preview-content{
+
+
+    height:calc(100% - 50px);
+
+    overflow:hidden;
+
+
+}
+
+
+
+
+
+
+.file-area{
+
+
+    width:100%;
+
+    min-height:350px;
+
+    background:#fafafa;
+
+    border:1px solid #ddd;
+
+
+}
+
+
+
+.pdf-viewer{
+
+
+    width:100%;
+
+    height:100%;
+
+    min-height:350px;
+
+    border:none;
+
+
+}
+
+
+
+.image-viewer{
+
+
+    max-width:100%;
+
+    max-height:100%;
+
+    display:block;
+
+    margin:auto;
+
+
+}
+
+
+
+
+
+
+
+/*
+    BUTTONS
+*/
+
+
+.action-btn{
+
+
+    padding:8px 14px;
+
+    margin:5px;
+
+    border:none;
+
+    border-radius:5px;
+
+    cursor:pointer;
+
+    background:#0d6efd;
+
+    color:white;
+
+    font-size:14px;
+
+
+}
+
+
+
+.action-btn:hover{
+
+
+    background:#084298;
+
+
+}
+
+
+
+
+
+.upload-btn{
+
+
+    padding:7px 12px;
+
+    background:white;
+
+    color:#0d6efd;
+
+    border:1px dashed #0d6efd;
+
+    border-radius:5px;
+
+    cursor:pointer;
+
+
+}
+
+
+
+
+
+
+
+/*
+    STATUS COLORS
+*/
+
+
+
+.status.complete{
+
+
+    background:#d1e7dd;
+
+    color:#0f5132;
+
+
+}
+
+
+
+.status.incomplete{
+
+
+    background:#f8d7da;
+
+    color:#842029;
+
+
+}
+
+
+
+
+
+
+
+
+
+/*
+    MOBILE
+*/
+
+
+@media(max-width:768px){
+
+
+
+    .explorer-wrapper{
+
+
+        display:block;
+
+
+    }
+
+
+
+    .explorer-panel{
+
+
+        width:100%!important;
+
+
+    }
+
+
+
+    .explorer-header{
+
+
+        height:55px;
+
+        font-size:15px;
+
+
+    }
+
+
+
+    .node-row{
+
+
+        min-height:45px;
+
+        padding:8px 12px;
+
+
+    }
+
+
+
+    .icon{
+
+
+        font-size:20px;
+
+
+    }
+
+
+
+
+
+    .action-btn{
+
+
+        width:100%;
+
+        margin:5px 0;
+
+
+    }
+
+
+
+    .file-area{
+
+
+        min-height:250px;
+
+
+    }
+
+
+
+}
+
+
+
+
+
+
+
+
+/*
+    SMALL PHONES
+*/
+
+
+@media(max-width:400px){
+
+
+
+    .explorer-body{
+
+
+        padding:5px;
+
+
+    }
+
+
+
+    .node-name{
+
+
+        font-size:13px;
+
+
+    }
+
+
+}

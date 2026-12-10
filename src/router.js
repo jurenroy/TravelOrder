@@ -26,11 +26,27 @@ import ChatVue from './views/chat/Blank.vue';
 
 
 // import PDF from './views/FADRF/JobOrder/PDF.vue';
-import PDF from './views/travelorderV2/TravelClearancePDF.vue';
+import PDF from './views/Overtime/Tracker.vue';
 
 import CALENDAR from './views/calendar/dashboard.vue'
 import TravelClearance from './views/travelorderV2/TravelClearance.vue'
 import AuditTrails from './views/travelorderV2/AuditTrails.vue'
+
+import PassSlip from "@/views/passslip/Dashboard.vue";
+import attendance from './views/attendance/dashboard.vue'
+import payslip from './views/payslip/dashboard.vue'
+import payslipcos from './views/payslip/cos/dashboard.vue'
+import payslipreg from './views/payslip/regular/dashboard.vue'
+import leavecredit from './views/leaveform/LeaveBenefit.vue';
+import accomplishment from './views/accomplishment/dash.vue'
+import report from "@/views/accomplishmentreport/Dashboard.vue";
+import attendancetable from './views/attendance/attendancetable.vue'
+import timerequest from './views/attendance/TimeRequests/Index.vue'
+import overtime from './views/Overtime/Tracker.vue';
+import memo from './views/Memo/Dashboard.vue';
+import summary from './views/summary/dash.vue'
+import reservation from './views/Reservation/Dashboard.vue'
+import ictsummary from './views/ictsrf/summary.vue'
 
 const routes = [
   {
@@ -128,6 +144,96 @@ const routes = [
         component: AuditTrails,
         meta: { requiresAuth: true }
       },
+      {
+        path: "/passslip",
+        name: "PassSlip",
+        component: PassSlip,
+        meta: { requiresAuth: true },
+      },
+      {
+        path: '/payslipreg',
+        name: 'payslipreg',
+        component: payslipreg,
+        meta: { requiresAuth: true }
+      },
+      {
+        path: '/payslipcos',
+        name: 'payslipcos',
+        component: payslipcos,
+        meta: { requiresAuth: true }
+      },
+      {
+        path: '/payslip',
+        name: 'payslip',
+        component: payslip,
+        meta: { requiresAuth: true }
+      },
+      {
+        path: '/dtr',
+        name: 'dtr',
+        component: attendance,
+        meta: { requiresAuth: true }
+      },
+      {
+        path: '/timelog',
+        name: 'timelog',
+        component: attendancetable,
+        meta: { requiresAuth: true }
+      },
+      {
+        path: '/timerequest',
+        name: 'timerequest',
+        component: timerequest,
+        meta: { requiresAuth: true }
+      },
+      {
+        path: '/overtime',
+        name: 'overtime',
+        component: overtime,
+        meta: { requiresAuth: true }
+      },
+      {
+        path: '/memo',
+        name: 'memo',
+        component: memo,
+        meta: { requiresAuth: true }
+      },
+      {
+        path: '/reservation',
+        name: 'reservation',
+        component: reservation,
+        meta: { requiresAuth: true }
+      },
+       {
+        path: '/leavecredit',
+        name: 'LeaveCredit',
+        component: leavecredit,
+        meta: { requiresAuth: true }
+      },
+      {
+        path: "/attachment",
+        name: "Accomplishment",
+        component: accomplishment,
+        meta: { requiresAuth: true },
+      },
+      {
+        path: "/summary",
+        name: "Summary",
+        component: summary,
+        meta: { requiresAuth: true },
+      },
+      {
+        path: "/ictsummary",
+        name: "ictsummary",
+        component: ictsummary,
+        meta: { requiresAuth: true },
+      },
+      {
+        path: "/report",
+        name: "Report",
+        component: report,
+        meta: { requiresAuth: true },
+      },
       ]
     },
     {
@@ -155,6 +261,8 @@ router.beforeEach((to, from, next) => {
     document.title = 'MGB Travel Order Form';
   } else if (to.name === 'LeaveForm' ) {
     document.title = 'MGB Leave Form';
+  } else if (to.name === 'PassSlip' ) {
+    document.title = 'MGB Pass Slip';
   } else if (to.name === 'ICTSRF' ) {
     document.title = 'MGB ICT Request Form';
   } else if (to.name === 'rso' ) {

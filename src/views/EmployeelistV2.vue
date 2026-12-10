@@ -160,7 +160,11 @@
           </thead>
           <tbody>
             <tr v-for="account in accounts" :key="account.id" style="font-size:18px;">
-              <td>{{ getNameById(account.name_id,'names').toUpperCase() }} {{ getMiddleInitById(account.name_id,'names').toUpperCase() }} {{ getLastNameById(account.name_id,'names').toUpperCase() }}</td>
+              <td>
+                {{ getNameById(account.name_id, 'names')?.toUpperCase() || '' }}
+                {{ getMiddleInitById(account.name_id, 'names')?.toUpperCase() || '' }}
+                {{ getLastNameById(account.name_id, 'names')?.toUpperCase() || '' }}
+              </td>
               <td>{{ getAccountType(account.type_id) }}</td>
               <td>{{ account.email }}</td>
               <td style="display: flex; align-items: center; justify-content: center;"><img :src="getImageUrl(account.signature)" alt="Account Signature" height="50px" width="auto" /></td>

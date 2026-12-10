@@ -190,30 +190,22 @@ const accounts = ref([]);
 
 const fetchNamesAndDivisions = async () => {
   try {
-    const namesResponse = await axios.get(`${API_BASE_URL}/get_names_json`);
+    const namesResponse = await axios.get(`${API_BASE_URL}/get_reference_data`);
     // names.value = namesResponse.data;
     // Process names: Sort by last name, format in uppercase
-    names.value = namesResponse.data
+    names.value = namesResponse.data.names
       .map(person => ({
         ...person,
         last_name: person.last_name.toUpperCase(),
         first_name: person.first_name.toUpperCase(),
-        middle_init: person.middle_init.toUpperCase() || ''
+        middle_init: person?.middle_init?.toUpperCase() || ''
       }))
       .sort((a, b) => a.last_name.localeCompare(b.last_name));
 
-    const divisionsResponse = await axios.get(`${API_BASE_URL}/get_divisions_json`);
-    divisions.value = divisionsResponse.data;
-
-    const positionsResponse = await axios.get(`${API_BASE_URL}/get_positions_json`);
-    positions.value = positionsResponse.data;
-
-    const employeesResponse = await axios.get(`${API_BASE_URL}/get_employees_json`);
-    employees.value = employeesResponse.data;
-    
-    const accountsResponse = await axios.get(`${API_BASE_URL}/get_accounts_json`);
-    accounts.value = accountsResponse.data;
-
+    divisions.value = namesResponse.data.divisions;
+    positions.value = namesResponse.data.positions;
+    employees.value = namesResponse.data.employees;
+    accounts.value = namesResponse.data.accounts;
   } catch (error) {
     console.error('Error fetching names and divisions:', error);
   }

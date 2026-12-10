@@ -69,7 +69,7 @@ import { useAuthStore } from '@/store/auth';
 import { useChatStore } from '@/store/chat';
 import { useNotificationsStore } from '@/store/notifications';
 import Chat from '@/views/chat/Dashboard.vue';
-import { API_BASE_URL } from '../../config';
+import { API_BASE_URL, WS_BASE_URL } from '../../config';
 import { usePendingStore } from '@/store/pending';
 import axios from 'axios';
 
@@ -107,40 +107,32 @@ export default {
     };
 
     const fetchCounts = async () => {
-  const ictRequestApiUrl = `${API_BASE_URL}/services/${nameId.value}/count`;
-  const leaveFormApiUrl = `${API_BASE_URL}/get_leave_json/${nameId.value}/count`;
-  const travelOrderApiUrl = `${API_BASE_URL}/get_forms_json/${nameId.value}/count`;
+  const apiUrl = `${API_BASE_URL}/get_count/${nameId.value}`;
 
   try {
-    // Fetch all counts concurrently using Promise.all
-    const [ictRequestResponse, leaveFormResponse, travelOrderResponse] = await Promise.all([
-      axios.get(ictRequestApiUrl),
-      axios.get(leaveFormApiUrl),
-      axios.get(travelOrderApiUrl)
-    ]);
+    const response = await axios.get(apiUrl);
 
-    // Assuming the API responses have a 'count' field
-    const ictRequestCount = ictRequestResponse.data;
-    const leaveFormCount = leaveFormResponse.data;
-    const travelOrderCount = travelOrderResponse.data;
+    const { forms, leave, services, report } = response.data;
 
-    // Use the pending store to update counts
     const pendingStore = usePendingStore();
 
-    pendingStore.count('ictrequest', ictRequestCount);
-    pendingStore.count('leaveform', leaveFormCount);
-    pendingStore.count('travelorder', travelOrderCount);
+    pendingStore.count('ictrequest', services); // 4
+    pendingStore.count('leaveform', leave);     // 38
+    pendingStore.count('travelorder', forms);   // 59
+    pendingStore.count('report', report);       // 10
 
     console.log("Counts updated:", {
-      ictRequestCount,
-      leaveFormCount,
-      travelOrderCount
+      ictRequestCount: services,
+      leaveFormCount: leave,
+      travelOrderCount: forms,
+      accomplishmentReportCount: report
     });
 
   } catch (error) {
     console.error("Error fetching counts:", error);
   }
 };
+
 
 
     const closeLoginModal = () => {
@@ -161,47 +153,48 @@ export default {
       isLoggedIn.value = false;  // Set the logged-in state to false
       authStore.logout(); // Call the logout action
       isLogoutClicked.value = false; // Close the logout confirmation dialog
-      disconnectWebSocket();
+      // disconnectWebSocket();
     };
 
-    // WebSocket functions
-    const connectWebSocket = () => {
-      if (!isLoggedIn.value) return;
+    // // WebSocket functions
+    // const connectWebSocket = () => {
+    //   if (!isLoggedIn.value) return;
 
-      websocket = new WebSocket('ws://172.31.10.34:8012/ws/chat/');
+    //   // websocket = new WebSocket('ws://172.31.10.34:8012/ws/chat/');
+    //   this.socket = new WebSocket(`${WS_BASE_URL}`);
 
-      websocket.onopen = () => {
-        console.log('WebSocket connected');
-      };
+    //   websocket.onopen = () => {
+    //     console.log('WebSocket connected');
+    //   };
 
-      websocket.onmessage = (event) => {
-        const data = JSON.parse(event.data);
-        if (data.type === 'notification_message') {
-          notificationsStore.addNotification({
-            id: Date.now(),
-            title: data.title,
-            message: data.message,
-            timestamp: new Date(),
-            read: false
-          });
-        }
-      };
+    //   websocket.onmessage = (event) => {
+    //     const data = JSON.parse(event.data);
+    //     if (data.type === 'notification_message') {
+    //       notificationsStore.addNotification({
+    //         id: Date.now(),
+    //         title: data.title,
+    //         message: data.message,
+    //         timestamp: new Date(),
+    //         read: false
+    //       });
+    //     }
+    //   };
 
-      websocket.onclose = () => {
-        console.log('WebSocket disconnected');
-      };
+    //   websocket.onclose = () => {
+    //     console.log('WebSocket disconnected');
+    //   };
 
-      websocket.onerror = (error) => {
-        console.error('WebSocket error:', error);
-      };
-    };
+    //   websocket.onerror = (error) => {
+    //     console.error('WebSocket error:', error);
+    //   };
+    // };
 
-    const disconnectWebSocket = () => {
-      if (websocket) {
-        websocket.close();
-        websocket = null;
-      }
-    };
+    // const disconnectWebSocket = () => {
+    //   if (websocket) {
+    //     websocket.close();
+    //     websocket = null;
+    //   }
+    // };
 
     const toggleNotifications = () => {
       showNotifications.value = !showNotifications.value;
@@ -296,14 +289,14 @@ export default {
       fetchCounts();
       checkMobileScreen();
       window.addEventListener('resize', checkMobileScreen);
-      if (isLoggedIn.value) {
-        connectWebSocket();
-      }
+      // if (isLoggedIn.value) {
+      //   connectWebSocket();
+      // }
     });
 
-    onUnmounted(() => {
-      disconnectWebSocket();
-    });
+    // onUnmounted(() => {
+    //   disconnectWebSocket();
+    // });
 
     return {
       title,
@@ -332,7 +325,8 @@ export default {
       markAsRead,
       goToAuditTrails,
       formatTime,
-      nameId
+      nameId,
+      fetchCounts
     };
   }
 };

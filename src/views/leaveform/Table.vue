@@ -67,7 +67,7 @@
         </div>
   
         <div class="butokz">
-          <button @click="postCertification" v-if="[76,24].includes(this.nameId)" class="save-btn"
+          <button @click="postCertification" v-if="[76,24,97].includes(this.nameId)" class="save-btn"
            >Save</button>
            <button @click="postCertification" v-if="[76,2].includes(this.nameId)" class="save-btn"
            >Certify</button>
@@ -173,6 +173,18 @@
         </div>
       </div>
     </div>
+
+    <div v-if="showDeleteModal" class="modal-overlay">
+  <div class="modal-box">
+    <p>Are you sure you want to delete this leave form?</p>
+
+    <div class="modal-actions">
+      <!-- <button @click="deleteLeaveForm" class="save-btn">Yes, Delete</button> -->
+      <button @click="cancelLeaveForm" class="save-btn">Yes, Cancel</button>
+      <button @click="cancelDelete" class="option-btn">Close</button>
+    </div>
+  </div>
+</div>
   
     <div class="luxury-container" v-if="selectedTravelOrderIdEdit == 0">
       <div class="luxury-title">    
@@ -199,7 +211,7 @@
             <input class="luxury-search-input" type="text" v-model="searchQuery" @keyup.enter="fetchData(true) "placeholder="Search Name" />
           </div>
           
-          <button v-if="mawala && [2, 15, 24, 76, 39].includes(nameId)" class="luxury-btn" @click="downloadCSV">
+          <button v-if="mawala && [2, 15, 24, 76, 39,97].includes(nameId)" class="luxury-btn" @click="downloadCSV">
             <div class="luxury-btn-icon">
               <img class="luxury-download-icon" src="../../assets/download_excel.png" alt="Download" />
             </div>
@@ -233,7 +245,12 @@
                 <td>{{ item.commutation }}</td>
                 <td>{{ formattedDate(item.date) }}</td>
                 <td>
-                <div v-if="!item.asof" class="statusrow">
+                  <div v-if="item.cancelled" class="statusrow">
+                    <img src="../../assets/close.png" alt="Pending Approval" class="status-icon">
+                    <p  class="status-pending">Cancelled</p>
+                  </div>
+                  <div v-if="!item.cancelled">
+                  <div v-if="!item.asof" class="statusrow">
                     <img src="../../assets/close.png" alt="Pending Approval" class="status-icon">
                     <p  class="status-pending">For Balance</p>
                   </div>
@@ -273,6 +290,7 @@
                       <p class="status-pending">not Approved</p>
                     </div>  
                   </div>
+                  </div>
                 </td>
                 <td class="status-actions" v-if="item.name_id == this.nameId || this.nameId == 76">
                   <button v-if="selectedTravelOrderIdEdit != item.leaveform_id" @click="edit(item.leaveform_id)">Edit</button>
@@ -285,16 +303,16 @@
                   <img src="/src/assets/exit.png" v-if="selectedTravelOrderId == item.leaveform_id && ChiefPDF != true" @click="close"
                     style="width: 40px; height: 40px; cursor: pointer;" />
                 </td>
-                <td class="status-actions" v-if="[15,20,21,45,48, 3].includes(item.name_id) && ChiefPDF !== false">
+                <td class="status-actions" v-if="[15,20,98,21,45,48, 3].includes(item.name_id) && ChiefPDF !== false">
                   <button 
                     v-if="selectedTravelOrderId != item.leaveform_id"
                     @click="openPDF(item.leaveform_id, true)">Chief PDF</button>
                   <img src="/src/assets/exit.png" v-if="selectedTravelOrderId == item.leaveform_id" @click="close"
                     style="width: 40px; height: 40px; cursor: pointer;" />
                 </td>
-                <td v-if="[2,24].includes(this.nameId)" class="status-actions">
+                <td v-if="[2,24,97].includes(this.nameId)" class="status-actions">
                   <button 
-                  v-if="((item.asof || item.tevl || item.tesl || item.ltavl || item.ltasl || item.bvl || item.vsl || item.dayswpay || item.dayswopay || item.others) && item.certification == null && this.nameId == 2) || this.nameId == 24 || this.nameId == 76" 
+                  v-if="((item.asof || item.tevl || item.tesl || item.ltavl || item.ltasl || item.bvl || item.vsl || item.dayswpay || item.dayswopay || item.others) && item.certification == null && this.nameId == 2) || this.nameId == 24 || this.nameId == 97 || this.nameId == 76" 
                     @click="certification(item.leaveform_id, item.asof, item.tevl, item.tesl, item.ltavl, item.ltasl, item.bvl, item.vsl, item.dayswpay, item.dayswopay, item.others)"
                     :style="{
                       color: certinum === item.leaveform_id ? 'white' : 'black',
@@ -305,7 +323,7 @@
                     Certification
                   </button>
                 </td>
-                <td v-if="[15,21,45,48, 3,76].includes(this.nameId)" class="status-actions">
+                <td v-if="[15,21,45,48, 3,5].includes(this.nameId)" class="status-actions">
                   <button v-if="!item.recommendation && item.name_id !== this.nameId"
                     @click="recommendation(item.leaveform_id,item.type)"
                     :style="{
@@ -317,7 +335,7 @@
                     Recommend
                   </button>
                 </td>
-                <td v-if="((employees.rd || nameId == 20 || nameId == 76) && !item.appsig)" class="status-actions">
+                <td v-if="((nameId == 98) && !item.appsig)" class="status-actions">
                   <button 
                     @click="approve(item.leaveform_id,item.type)"
                     :style="{
@@ -329,11 +347,23 @@
                     Approve
                   </button>
                 </td>
+                <!-- <td class="status-actions" v-if="nameId == 24 || nameId == 76 || nameId == 97 || (nameId == item.name_id && !item.asof)">
+                <button @click="confirmDelete(item.leaveform_id)">
+                  Delete
+                </button>
+                </td> -->
+                <td class="status-actions" v-if="nameId == 24 || nameId == 76 || nameId == 97 || (nameId == item.name_id && !item.asof)">
+                <button @click="confirmDelete(item.leaveform_id)">
+                  Cancel
+                </button>
+                </td>
+                
                 
               </tr>
             </tbody>
           </table>
           <h1 style="text-align: center; margin-bottom: 0px;" v-if="reversedFormData.length == 0">NO MATCH FOUND</h1>
+          <h2 style="text-align: center; margin-bottom: 0px; cursor: pointer; text-decoration: underline;" v-if="reversedFormData.length == 0" @click="fetchUpcomingDocuments">upcoming documents</h2>
         </div>
       </div>
     <div v-show="selectedTravelOrderId" class="prent full-screen">
@@ -375,7 +405,7 @@
         numberOfRows: 6,  // Default number of rows to fetch
         rowOptions: [10, 20, 50, 100, 200, 500, 1000, 5000, 10000], // Options for number of rows to fetch
         selectedStatus: 'Pending',
-        options: ['Pending', 'Done', 'Me'],
+        options: ['Pending', 'Done', 'Cancelled','Me'],
         yearToday: new Date().getFullYear(),
         formData: [],
         names: {},
@@ -427,6 +457,9 @@
         ChiefPDF: '',
         recov: '',
         apprv: '',
+        showDeleteModal: false,
+        selectedLeaveId: null,
+        upcoming: '',
       };
     },
     created() {
@@ -438,6 +471,10 @@
     },
   
     methods: {
+      fetchUpcomingDocuments() {
+        this.upcoming = 'upcoming'
+        this.fetchData(true)
+      },
       fetchEmployees() {
       axios.get(`${API_BASE_URL}/get_employees_json/${this.nameId}`)
         .then(response => {
@@ -470,6 +507,52 @@
       isSectionChief(name_id) {
         return this.sectionChiefIds.includes(name_id);
       },
+      confirmDelete(leaveform_id) {
+        this.selectedLeaveId = leaveform_id;
+        this.showDeleteModal = true;
+      },
+        cancelDelete() {
+    this.showDeleteModal = false;
+    this.selectedLeaveId = null;
+  },
+      async deleteLeaveForm() {
+  try {
+    const res = await axios.delete(
+      `${API_BASE_URL}/delete_leaveform/${this.selectedLeaveId}`
+    );
+
+    console.log(res.data);
+
+    // 🔥 refresh data from backend
+    this.fetchData(true);
+
+  } catch (error) {
+    console.error(error.response?.data || error.message);
+  } finally {
+    // always close modal
+    this.showDeleteModal = false;
+    this.selectedLeaveId = null;
+  }
+},
+async cancelLeaveForm() {
+  try {
+    const res = await axios.post(
+      `${API_BASE_URL}/cancel_leave/${this.selectedLeaveId}`
+    );
+
+    console.log(res.data);
+
+    // 🔥 refresh data from backend
+    this.fetchData(true);
+
+  } catch (error) {
+    console.error(error.response?.data || error.message);
+  } finally {
+    // always close modal
+    this.showDeleteModal = false;
+    this.selectedLeaveId = null;
+  }
+},
   
       postCertification() {
         const formData = new FormData();
@@ -598,6 +681,7 @@
         this.load = true
         const params = {};
         if (this.searchQuery) params.search = this.searchQuery;
+        if (this.upcoming) params.upcoming = this.upcoming
         axios.get(`${API_BASE_URL}/get_leave_json/${this.nameId}/${this.selectedStatus}/${this.numberOfRows}/${this.formData.length}`, { params })
           .then(response => {
             this.mawala = true;

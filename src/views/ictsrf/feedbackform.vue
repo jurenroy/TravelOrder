@@ -48,6 +48,7 @@
 <script setup>
 import { ref, onMounted, computed, watch } from 'vue';
 import axios from 'axios';
+import { API_BASE_URL } from '@/config';
 
 // Define props
 const props = defineProps({
@@ -86,7 +87,7 @@ const showErrorModal = ref(false);
 const fetchRequesters = async (reference) => {
   try {
     console.log(props.id)
-    const response = await axios.get(`http://202.137.117.84:8011/services/${reference}`);
+    const response = await axios.get(`${API_BASE_URL}/services/${reference}`);
     requesters.value = response.data
     selectedServiceRequest.value = requesters.value.id
     responses.value = (Array(statements.value.length).fill(null))
@@ -98,7 +99,7 @@ const fetchRequesters = async (reference) => {
 const names = ref([]);
 const fetchNames = async () => {
   try {
-    const response = await axios.get('http://202.137.117.84:8011/get_names_json');
+    const response = await axios.get(`${API_BASE_URL}/get_names_json`);
     names.value = response.data
       .map(person => ({
         ...person,
@@ -137,7 +138,7 @@ const handleSubmit = async () => {
   };
 
   try {
-    const response = await axios.post('http://202.137.117.84:8011/feedbacks', feedbackData);
+    const response = await axios.post(`${API_BASE_URL}/feedbacks`, feedbackData);
     console.log('Feedback submitted successfully:', response.data);
     resetForm();
     alert('Feedback submitted successfully!');

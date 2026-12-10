@@ -1,6 +1,6 @@
 <template>
-  <div class="luxury-title">    
-    <select v-model="selectedStatus" style="margin-bottom: -0px;">
+  <div class="luxury-title notprintable">
+    <select v-model="selectedStatus" style="margin-bottom: -0px">
       <option value="all">All</option>
       <option value="pending">Pending</option>
       <option value="disapproved">Disapproved</option>
@@ -9,9 +9,11 @@
       <option value="done">Done</option>
     </select>
 
-    <select v-model="typeOfService" style="margin-bottom: -0px;">
+    <select v-model="typeOfService" style="margin-bottom: -0px">
       <option value="all">All</option>
-      <option v-for="type in serviceTypes" :key="type" :value="type">{{ type }}</option>
+      <option v-for="type in serviceTypes" :key="type" :value="type">
+        {{ type }}
+      </option>
     </select>
 
     <!-- <select v-model="numberOfRows">
@@ -24,79 +26,196 @@
     </select> -->
   </div>
 
-        <div class="outer">
-    <div class="scrollable-table"  @scroll.passive="handleScroll" ref="scrollContainer">
-        <!-- Status Filter -->
-        <table>
-          <thead>
-            <tr>
-              <th>Request No</th>
-              <th>Date</th>
-              <th>Requested By</th>
-              <th>Type of Service</th>
-              <th>Status</th>
-              <th>Has feedback?</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="service in services" :key="service.id">
-              <td>{{ service.serviceRequestNo }}</td>
-              <td>{{ formatDate(service.date) }}</td>
-              <td>{{ getName(service.requestedBy) }}</td>
-              <td style="width: fit-content;">{{ service.typeOfService }}, <br>{{ service.note }}</td>
-              <td>{{ service.remarks ? service.remarks : 'Pending' }} {{ service.approvedBy || service.remarks == 'Disapproved'? '' : '(Not yet Approved)' }}</td>
-              <td>
-                <div class="feedback">
-                  <p>{{ service.feedback_filled == 0 ? 'Not yet' : 'Done' }} </p>
-                  <button class="action-button2" @click="openFeedback(service.id)" v-if="service.id !== feedbackView && service.feedback_filled == 0">Feedback</button> 
-                  <button class="action-button2" @click="cancelFeedback()" v-if="service.id == feedbackView && service.feedback_filled == 0">Cancel Feedback</button>
-                  <!-- <button class="action-button" @click="viewFeedback(service.id)" v-if="service.id !== selectedFeedbackView && service.feedback_filled == 1">View</button>
+  <div class="outer notprintable">
+    <div
+      class="scrollable-table"
+      @scroll.passive="handleScroll"
+      ref="scrollContainer"
+    >
+      <!-- Status Filter -->
+      <table>
+        <thead>
+          <tr>
+            <th>Request No</th>
+            <th>Date</th>
+            <th>Requested By</th>
+            <th>Type of Service</th>
+            <th>Status</th>
+            <th>Has feedback?</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="service in services" :key="service.id">
+            <td>{{ service.serviceRequestNo }}</td>
+            <td>{{ formatDate(service.date) }}</td>
+            <td>{{ getName(service.requestedBy) }}</td>
+            <td style="width: fit-content">
+              {{ service.typeOfService }}, <br />{{ service.note }}
+            </td>
+            <td>
+              {{ service.remarks ? service.remarks : "Pending" }}
+              {{
+                service.approvedBy || service.remarks == "Disapproved"
+                  ? ""
+                  : "(Not yet Approved)"
+              }}
+            </td>
+            <td>
+              <div class="feedback">
+                <p>{{ service.feedback_filled == 0 ? "Not yet" : "Done" }}</p>
+                <button
+                  class="action-button2"
+                  @click="openFeedback(service.id)"
+                  v-if="
+                    service.id !== feedbackView && service.feedback_filled == 0
+                  "
+                >
+                  Feedback
+                </button>
+                <button
+                  class="action-button2"
+                  @click="cancelFeedback()"
+                  v-if="
+                    service.id == feedbackView && service.feedback_filled == 0
+                  "
+                >
+                  Cancel Feedback
+                </button>
+                <!-- <button class="action-button" @click="viewFeedback(service.id)" v-if="service.id !== selectedFeedbackView && service.feedback_filled == 1">View</button>
                   <button class="action-button" @click="closeFeedback()" v-if="service.id == selectedFeedbackView && service.feedback_filled == 1">Close Feeback</button> -->
-                </div>
-                
-              </td>
-              <td class="actions">
-                <button class="action-button" @click="openNote(service.id)" v-if="admin.includes(parseInt(nameId)) && notenum !== service.id && !service.ictnote">Add note</button>
-                <button class="action-button" @click="viewNotez(service.ictnote, service.id)" v-if="admin.includes(parseInt(nameId)) && service.ictnote && notenum !== service.id">View note</button>
-                <button class="action-button" @click="closeNote()" v-if="admin.includes(parseInt(nameId)) && notenum == service.id">Close {{ viewNote ? 'view': '' }} note</button>
+              </div>
+            </td>
+            <td class="actions">
+              <button
+                class="action-button"
+                @click="openNote(service.id)"
+                v-if="
+                  admin.includes(parseInt(nameId)) &&
+                  notenum !== service.id &&
+                  !service.ictnote
+                "
+              >
+                Add note
+              </button>
+              <button
+                class="action-button"
+                @click="viewNotez(service.ictnote, service.id)"
+                v-if="
+                  admin.includes(parseInt(nameId)) &&
+                  service.ictnote &&
+                  notenum !== service.id
+                "
+              >
+                View note
+              </button>
+            </td>
+            <td class="actions">
+              <button
+                class="action-button"
+                @click="closeNote()"
+                v-if="admin.includes(parseInt(nameId)) && notenum == service.id"
+              >
+                Close {{ viewNote ? "view" : "" }} note
+              </button>
 
-                <button class="action-button" @click="editService(service)" v-if="admin.includes(parseInt(nameId))">Edit </button>
-                <!-- <button class="action-button" @click="deleteService(service.id)" v-if="admin.includes(parseInt(nameId))">Delete</button> -->
-                <button class="action-button" @click="approveService(service.id)" v-if="nameId == 66 && service.approvedBy == null">Approve</button>
-                <button class="action-button" @click="disapproveService(service.id)" v-if="nameId == 66 && service.approvedBy == null && service.remarks !== 'Disapproved'">Dissapprove</button>
-                <button class="action-button" @click="viewService(service.id, service.feedback_filled)" v-if="service.id !== selectedview">View</button>
-                <button class="action-button" @click="closeView()" v-if="service.id == selectedview">Close View</button>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+              <button
+                class="action-button"
+                @click="editService(service)"
+                v-if="admin.includes(parseInt(nameId))"
+              >
+                Edit
+              </button>
+              <!-- <button class="action-button" @click="deleteService(service.id)" v-if="admin.includes(parseInt(nameId))">Delete</button> -->
+              <button
+                class="action-button"
+                @click="approveService(service.id)"
+                v-if="nameId == 66 && service.approvedBy == null"
+              >
+                Approve
+              </button>
+              <button
+                class="action-button"
+                @click="disapproveService(service.id)"
+                v-if="
+                  nameId == 66 &&
+                  service.approvedBy == null &&
+                  service.remarks !== 'Disapproved'
+                "
+              >
+                Dissapprove
+              </button>
+              <button
+                class="action-button"
+                @click="viewService(service.id, service.feedback_filled)"
+                v-if="service.id !== selectedview"
+              >
+                View
+              </button>
+              <button
+                class="action-button"
+                @click="closeView()"
+                v-if="service.id == selectedview"
+              >
+                Close View
+              </button>
+            </td>
+            <td
+              class="actions"
+              v-if="service.typeOfService === 'Uploading of data in website'"
+            >
+              <button
+                class="action-button"
+                v-if="
+                  admin.includes(parseInt(nameId)) &&
+                  !service.acknowledgement &&
+                  // service.typeOfService === 'Others, please specify' ||
+                  service.typeOfService === 'Uploading of data in website'
+                "
+                @click="openAcknowledgement(service)"
+              >
+                Acknowledgement
+              </button>
+
+              <button
+                class="action-button"
+                v-if="service.acknowledgement"
+                @click="viewAcknowledgement(service.acknowledgement)"
+              >
+                View Acknowledgement
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
     </div>
-    <!-- Popup for editing service -->
-    <div v-if="editPopupVisible" class="edit-popup">
-      <h2>Edit Service</h2>
-      <div class="form-group">
-        <label class="left-label">Service By:</label>
-        <select v-model="selectedServiceBy" class="right-select">
-          <option value="53">{{ getName(53) }}</option>
-          <option value="77">{{ getName(77) }}</option>
-        </select>
-      </div>
-      <div class="form-group">
-        <label class="left-label">Status:</label>
-        <select v-model="selectedStatusForEdit" class="right-select">
-          <option value="">Pending</option>
-          <option value="On-going">On-going</option>
-          <option value="Done">Done</option>
-        </select>
-      </div>
-      <div class="button-group">
-        <button class="action-button2" @click="updateService">Update</button>
-        <button class="action-button2" @click="editPopupVisible = false">Cancel</button>
-      </div>
+  </div>
+  <!-- Popup for editing service -->
+  <div v-if="editPopupVisible" class="edit-popup notprintable">
+    <h2>Edit Service</h2>
+    <div class="form-group">
+      <label class="left-label">Service By:</label>
+      <select v-model="selectedServiceBy" class="right-select">
+        <option value="95">{{ getName(95) }}</option>
+        <option value="77">{{ getName(77) }}</option>
+      </select>
     </div>
-  
+    <div class="form-group">
+      <label class="left-label">Status:</label>
+      <select v-model="selectedStatusForEdit" class="right-select">
+        <option value="">Pending</option>
+        <option value="On-going">On-going</option>
+        <option value="Done">Done</option>
+      </select>
+    </div>
+    <div class="button-group">
+      <button class="action-button2" @click="updateService">Update</button>
+      <button class="action-button2" @click="editPopupVisible = false">
+        Cancel
+      </button>
+    </div>
+  </div>
+
   <div class="popup-overlay" v-if="isPopupVisible">
     <div class="popup">
       <h2>{{ confirmationMessage }}</h2>
@@ -114,7 +233,12 @@
     </div>
 
     <div class="note-body">
-      <textarea v-model="noteText" rows="4" placeholder="Enter your note here..." class="notetextarea"></textarea>
+      <textarea
+        v-model="noteText"
+        rows="4"
+        placeholder="Enter your note here..."
+        class="notetextarea"
+      ></textarea>
       <div class="note-footer">
         <button class="save-btn" @click="postNote">Save</button>
         <button class="cancel-btn" @click="closeNote">Cancel</button>
@@ -129,401 +253,689 @@
     </div>
 
     <div class="note-body">
-      <textarea v-model="noteText" rows="4" :readonly="!(admin.includes(parseInt(nameId)))" class="notetextarea"></textarea>
+      <textarea
+        v-model="noteText"
+        rows="4"
+        :readonly="!admin.includes(parseInt(nameId))"
+        class="notetextarea"
+      ></textarea>
       <div class="note-footer">
-        <button class="save-btn" @click="postNote" v-if="admin.includes(parseInt(nameId))">Save</button>
+        <button
+          class="save-btn"
+          @click="postNote"
+          v-if="admin.includes(parseInt(nameId))"
+        >
+          Save
+        </button>
         <button class="cancel-btn" @click="closeNote">Close</button>
       </div>
     </div>
   </div>
+  <div v-if="acknowledgementModalVisible" class="acknowledgement-overlay">
+    <div class="acknowledgement-modal">
+      <div class="acknowledgement-modal-body">
+        <AcknowledgeForm
+          v-if="selectedAcknowledgementService"
+          :service-request-id="selectedAcknowledgementService.id"
+          :requestor-name="getName(selectedAcknowledgementService.requestedBy)"
+          :ict-personnel-name="
+            getName(selectedAcknowledgementService.servicedBy)
+          "
+          :date-requested="
+            selectedAcknowledgementService.date
+              ? selectedAcknowledgementService.date.substring(0, 10)
+              : ''
+          "
+          @submit="submitAcknowledgement"
+          @close="closeAcknowledgement"
+        />
+      </div>
+    </div>
+  </div>
 
+  <AcknowledgePDF
+    v-if="acknowledgementViewVisible"
+    :acknowledgement-id="selectedAcknowledgementId"
+    @close="closeAcknowledgementView"
+  />
 
-  <feedback :id="feedbackView" v-if="feedbackView !== 0" @cancelled="handleCancellation"/>
-
-  <div class="formview">
-  <ICTSRFview :id="selectedview" v-if="selectedview !== 0"/>
-  <ICTSFFview :id="selectedFeedbackView" v-if="selectedFeedbackView !== 0"/>
-</div>
+  <feedback
+    :id="feedbackView"
+    v-if="feedbackView !== 0"
+    @cancelled="handleCancellation"
+  />
+  <div
+    class="global-pdf-modal-overlay"
+    @keydown.esc="closeView"
+    v-if="selectedview !== 0"
+  >
+    <div class="global-pdf-modal-content">
+      <!-- Close Button -->
+      <button class="global-close-btn" @click="closeView">✖</button>
+      <!-- <div class="formview"> -->
+      <ICTSRFview :id="selectedview" v-if="selectedview !== 0" />
+      <ICTSFFview
+        :id="selectedFeedbackView"
+        v-if="selectedFeedbackView !== 0"
+      />
+    </div>
+  </div>
 </template>
 
-  
-  <script setup>
-  import { ref, onMounted, computed} from 'vue';
-  import axios from 'axios';
-  import ICTSRFview from './ICTSRFview.vue';
-  import ICTSFFview from './ICTSFFview.vue';
-  import feedback from './feedbackform.vue'
-  import { API_BASE_URL } from '@/config';
-  import { useAuthStore } from '@/store/auth';
-  import { watch } from 'vue';
-  
-  const authStore = useAuthStore()
-  const services = ref([]);
-  const feedbacks = ref([]);
-  const selectedStatus = ref('pending');
-  const typeOfService = ref('all');
-  const numberOfRows = ref(10);
-  const editPopupVisible = ref(false);
-  const selectedServiceBy = ref('53'); // Default selection
-  const selectedStatusForEdit = ref('');
-  const serviceToEdit = ref(null); // To keep track of the service being edited
-  const admin = ref([53,76,77])
-  const nameId = authStore.name_id
-  const serviceTypes = [
-  'Existing system unit',
-  'Existing network connection',
-  'Existing ICT equipment',
-  'Uploading of data in website',
-  'Others, please specify'
-];
+<script>
+import axios from "axios";
+import ICTSRFview from "./ICTSRFview.vue";
+import ICTSFFview from "./ICTSFFview.vue";
+import feedback from "./feedbackform.vue";
+import AcknowledgeForm from "./AcknowledgeForm.vue";
+import AcknowledgePDF from "./AcknowledgePDF.vue";
 
-  const selectedview = ref(0)
-  const feedbackView = ref(0)
-  const selectedFeedbackView = ref(0)
+import { API_BASE_URL } from "@/config";
+import { useAuthStore } from "@/store/auth";
 
-  const addNote = ref(false)
-  const viewNote = ref(false)
-  const notenum = ref(0)
-  const noteText = ref('')
+export default {
+  name: "YourComponentName",
 
-  const handleCancellation = (id) => {
-  console.log('Cancel clicked, ID set to:', id);
-  feedbackView.value = id
-}
-  
-  const fetchServices = async (reset = false) => {
-    try {
-      if (reset) {
-    services.value = []; // Clear the array only when status changes
-  }
+  components: {
+    ICTSRFview,
+    ICTSFFview,
+    feedback,
+    AcknowledgeForm,
+    AcknowledgePDF,
+  },
 
-      const response = await axios.get(`${API_BASE_URL}/services/${nameId}/${selectedStatus.value}/${typeOfService.value}/${numberOfRows.value}/${services.value.length}`);
-    console.log(response.data)
-      // services.value = response.data.sort((a, b) => b.id - a.id);
-      // services.value = [...services.value , ...response.data.sort((a, b) => b.id - a.id) ]
-      const newData = response.data.sort((a, b) => b.id - a.id);
-      const existingIds = new Set(services.value.map(item => item.id));
-      const uniqueData = newData.filter(item => !existingIds.has(item.id));
+  data() {
+    return {
+      // =========================
+      // SERVICES
+      // =========================
+      services: [],
+      feedbacks: [],
+      names: [],
 
-      services.value = [...services.value, ...uniqueData];
+      selectedStatus: "pending",
+      typeOfService: "all",
+      numberOfRows: 10,
 
-    } catch (error) {
-      console.error('Error fetching services:', error);
-    }
-  };
+      serviceTypes: [
+        "Existing system unit",
+        "Existing network connection",
+        "Existing ICT equipment",
+        "Uploading of data in website",
+        "Others, please specify",
+      ],
 
-  // Watch for changes in selectedStatus, typeOfService, and numberOfRows
-  watch([selectedStatus, typeOfService, numberOfRows], () => {
-// When selectedStatus or typeOfService changes, reset the services and fetch again
-fetchServices(true); // True means reset
-}, { immediate: true });
+      // =========================
+      // AUTH
+      // =========================
+      nameId: null,
+      admin: [95, 76, 77],
 
-  
-  const fetchFeedbacks = async () => {
-    try {
-      const response = await axios.get(`${API_BASE_URL}/feedbacks/`);
-      feedbacks.value = response.data;
-    } catch (error) {
-      console.error('Error fetching feedbacks:', error);
-    }
-  };
+      // =========================
+      // SERVICE EDIT
+      // =========================
+      editPopupVisible: false,
+      selectedServiceBy: "95",
+      selectedStatusForEdit: "",
+      serviceToEdit: null,
 
+      // =========================
+      // SERVICE VIEW
+      // =========================
+      selectedview: 0,
+      selectedFeedbackView: 0,
 
-  const editService = (service) => {
-  serviceToEdit.value = service;
-  selectedServiceBy.value = service.serviceBy || '53'; // Default to existing serviceBy if available
-  selectedStatusForEdit.value = service.remarks || '';
-  editPopupVisible.value = true;
-};
+      // =========================
+      // FEEDBACK
+      // =========================
+      feedbackView: 0,
 
-const updateService = async () => {
-  if (serviceToEdit.value) {
-    const updatedStatus = selectedStatusForEdit.value ? selectedStatusForEdit.value.charAt(0).toUpperCase() + selectedStatusForEdit.value.slice(1) : null;
-    const serviceBy = selectedServiceBy.value; // Get the selected servicedBy
-    try {
-      await axios.post(`${API_BASE_URL}/services/update/${serviceToEdit.value.id}`, {
-        remarks: updatedStatus,
-        servicedBy: serviceBy
-      });
-      // Refresh services after updating
-      await fetchServices(true);
-      editPopupVisible.value = false; // Close the popup after updating
-    } catch (error) {
-      console.error('Error updating service:', error);
-    }
-  }
-};
+      // =========================
+      // NOTES
+      // =========================
+      addNote: false,
+      viewNote: false,
+      notenum: 0,
+      noteText: "",
 
-const formatDate = (dateString) => {
-const date = new Date(dateString);
-return date.toLocaleDateString('en-US', {
-  year: 'numeric',
-  month: 'long',
-  day: 'numeric',
-});
-};
+      // =========================
+      // CONFIRMATION POPUP
+      // =========================
+      isPopupVisible: false,
+      confirmationMessage: "",
+      selectedServiceId: null,
+      isApproving: false,
 
-  const viewNotez = (nutz, numx) => {
-    viewNote.value = true
-    noteText.value = nutz
-    notenum.value = numx
-  };
-  const openNote = (numz) => {
-    addNote.value = true,
-    notenum.value = numz
-    noteText.value = ""
-  };
-  const closeNote = () => {
-    addNote.value = false,
-    viewNote.value = false,
-    notenum.value = 0
-  };
-  const postNote = () => {
-    const formData = new FormData();
-      formData.append('ictnote', noteText.value)
-    axios.post(`${API_BASE_URL}/services/update/${notenum.value}`, formData, {
-      headers: {
-        'Content-Type': 'multipart/form-data'
+      // =========================
+      // ACKNOWLEDGEMENT
+      // =========================
+      acknowledgementModalVisible: false,
+      selectedAcknowledgementService: null,
+      acknowledgementLoading: false,
+
+      selectedAcknowledgementId: null,
+      acknowledgementViewVisible: false,
+    };
+  },
+
+  computed: {
+    isAdmin() {
+      return this.admin.includes(parseInt(this.nameId));
+    },
+  },
+
+  watch: {
+    selectedStatus() {
+      this.fetchServices(true);
+    },
+
+    typeOfService() {
+      this.fetchServices(true);
+    },
+
+    numberOfRows() {
+      this.fetchServices(true);
+    },
+  },
+
+  mounted() {
+    const authStore = useAuthStore();
+
+    this.nameId = authStore.name_id;
+
+    this.fetchServices(true);
+    this.fetchFeedbacks();
+    this.fetchNames();
+    window.addEventListener("afterprint", this.closeAcknowledgementView);
+  },
+  beforeDestroy() {
+    clearInterval(this.fetchInterval); // Clear the interval when the component is destroyed
+    window.removeEventListener("afterprint", this.closeAcknowledgementView);
+  },
+
+  methods: {
+    // =========================================================
+    // SERVICES
+    // =========================================================
+
+    async fetchServices(reset = false) {
+      try {
+        if (reset) {
+          this.services = [];
+        }
+
+        const response = await axios.get(
+          `${API_BASE_URL}/services/${this.nameId}/${this.selectedStatus}/${this.typeOfService}/${this.numberOfRows}/${this.services.length}`
+        );
+
+        const newData = response.data.sort((a, b) => b.id - a.id);
+
+        const existingIds = new Set(this.services.map((item) => item.id));
+
+        const uniqueData = newData.filter((item) => !existingIds.has(item.id));
+
+        this.services = [...this.services, ...uniqueData];
+      } catch (error) {
+        console.error("Error fetching services:", error);
       }
-    }).then(() => {
-      fetchServices(true);
-    }).catch(error => {
-      console.error('Error:', error);
-    });
-    closeNote()
-  };
+    },
 
-  const names = ref([]);
+    // =========================================================
+    // FEEDBACK
+    // =========================================================
 
-  const fetchNames = async () => {
-  try {
-    const namesResponse = await axios.get(`${API_BASE_URL}/get_names_json`);
-    // names.value = namesResponse.data;
-    // Process names: Sort by last name, format in uppercase
-    names.value = namesResponse.data
-      .map(person => ({
-        ...person,
-        last_name: person.last_name.toUpperCase(),
-        first_name: person.first_name.toUpperCase(),
-        middle_init: person.middle_init.toUpperCase() || ''
-      }))
-      .sort((a, b) => a.last_name.localeCompare(b.last_name));
+    async fetchFeedbacks() {
+      try {
+        const response = await axios.get(`${API_BASE_URL}/feedbacks/`);
 
-  } catch (error) {
-    console.error('Error fetching names and divisions:', error);
-  }
-};
-
-// Get name by employee ID
-const getName = (nameId) => {
-  const name = names.value.find(name => name.name_id === nameId);
-  if (name) {
-    return `${name.first_name} ${name.middle_init} ${name.last_name}`;
-  }
-  return 'Invalid Ferson';
-};
-
-const scrollContainer = ref(null);
-
-const handleScroll = () => {
-      const container = scrollContainer.value;
-      if (container.scrollTop + container.clientHeight >= container.scrollHeight - 100) {
-        console.log("scroll")
-        // Near bottom, load more
-        fetchServices()
+        this.feedbacks = response.data;
+      } catch (error) {
+        console.error("Error fetching feedbacks:", error);
       }
-    }
-  
-  // Fetch data when component is mounted
-  onMounted(() => {
-    fetchServices(true);
-    fetchFeedbacks();
-    fetchNames();
-  });
+    },
 
-  const isPopupVisible = ref(false);
-const confirmationMessage = ref('');
-const selectedServiceId = ref(null);
-const isApproving = ref(false);
+    openFeedback(id) {
+      this.feedbackView = id;
+    },
 
-const approveService = (id) => {
-confirmationMessage.value = "Are you sure you want to approve this service?";
-isPopupVisible.value = true;
-selectedServiceId.value = id;
-isApproving.value = true;
-};
+    cancelFeedback() {
+      this.feedbackView = 0;
+    },
 
-const disapproveService = (id) => {
-confirmationMessage.value = "Are you sure you want to disapprove this service?";
-isPopupVisible.value = true;
-selectedServiceId.value = id;
-isApproving.value = false;
-};
+    handleCancellation(id) {
+      console.log("Cancel clicked, ID set to:", id);
+      this.feedbackView = id;
+    },
 
-const handleConfirm = async () => {
-if (selectedServiceId.value) {
-  try {
-    if (isApproving.value) {
-      await axios.post(`${API_BASE_URL}/services/update/${selectedServiceId.value}`, {
-        approvedBy: nameId,
+    viewFeedback(id) {
+      this.selectedFeedbackView = id;
+    },
+
+    closeFeedback() {
+      this.selectedFeedbackView = 0;
+    },
+
+    // =========================================================
+    // SERVICE VIEW
+    // =========================================================
+
+    viewService(id, feedbackFilled) {
+      this.selectedview = id;
+
+      if (feedbackFilled == 1) {
+        this.viewFeedback(id);
+      }
+    },
+
+    closeView() {
+      this.selectedview = 0;
+      this.closeFeedback();
+    },
+
+    // =========================================================
+    // EDIT SERVICE
+    // =========================================================
+
+    editService(service) {
+      this.serviceToEdit = service;
+
+      this.selectedServiceBy = service.serviceBy || "95";
+
+      this.selectedStatusForEdit = service.remarks || "";
+
+      this.editPopupVisible = true;
+    },
+
+    async updateService() {
+      if (!this.serviceToEdit) {
+        return;
+      }
+
+      const updatedStatus = this.selectedStatusForEdit
+        ? this.selectedStatusForEdit.charAt(0).toUpperCase() +
+          this.selectedStatusForEdit.slice(1)
+        : null;
+
+      try {
+        await axios.post(
+          `${API_BASE_URL}/services/update/${this.serviceToEdit.id}`,
+          {
+            remarks: updatedStatus,
+            servicedBy: this.selectedServiceBy,
+          }
+        );
+
+        this.editPopupVisible = false;
+
+        await this.fetchServices(true);
+      } catch (error) {
+        console.error("Error updating service:", error);
+      }
+    },
+
+    // =========================================================
+    // NOTES
+    // =========================================================
+
+    openNote(id) {
+      this.addNote = true;
+      this.notenum = id;
+      this.noteText = "";
+    },
+
+    viewNotez(note, id) {
+      this.viewNote = true;
+      this.noteText = note;
+      this.notenum = id;
+    },
+
+    closeNote() {
+      this.addNote = false;
+      this.viewNote = false;
+      this.notenum = 0;
+      this.noteText = "";
+    },
+
+    async postNote() {
+      try {
+        const formData = new FormData();
+
+        formData.append("ictnote", this.noteText);
+
+        await axios.post(
+          `${API_BASE_URL}/services/update/${this.notenum}`,
+          formData,
+          {
+            headers: {
+              "Content-Type": "multipart/form-data",
+            },
+          }
+        );
+
+        await this.fetchServices(true);
+
+        this.closeNote();
+      } catch (error) {
+        console.error("Error posting note:", error);
+      }
+    },
+
+    // =========================================================
+    // APPROVE / DISAPPROVE
+    // =========================================================
+
+    approveService(id) {
+      this.confirmationMessage =
+        "Are you sure you want to approve this service?";
+
+      this.selectedServiceId = id;
+      this.isApproving = true;
+      this.isPopupVisible = true;
+    },
+
+    disapproveService(id) {
+      this.confirmationMessage =
+        "Are you sure you want to disapprove this service?";
+
+      this.selectedServiceId = id;
+      this.isApproving = false;
+      this.isPopupVisible = true;
+    },
+
+    async handleConfirm() {
+      if (!this.selectedServiceId) {
+        return;
+      }
+
+      try {
+        if (this.isApproving) {
+          await axios.post(
+            `${API_BASE_URL}/services/update/${this.selectedServiceId}`,
+            {
+              approvedBy: this.nameId,
+            }
+          );
+        } else {
+          await axios.post(
+            `${API_BASE_URL}/services/update/${this.selectedServiceId}`,
+            {
+              remarks: "Disapproved",
+            }
+          );
+        }
+
+        await this.fetchServices(true);
+      } catch (error) {
+        console.error("Error updating service:", error);
+      } finally {
+        this.isPopupVisible = false;
+        this.selectedServiceId = null;
+      }
+    },
+
+    handleCancel() {
+      this.isPopupVisible = false;
+      this.selectedServiceId = null;
+    },
+
+    // =========================================================
+    // ACKNOWLEDGEMENT
+    // =========================================================
+
+    canAcknowledge(service) {
+      if (service.acknowledgement) {
+        return false;
+      }
+
+      return (
+        service.typeOfService === "Others, please specify" ||
+        service.typeOfService === "Uploading of data in website"
+      );
+    },
+
+    openAcknowledgement(service) {
+      this.selectedAcknowledgementService = service;
+      this.acknowledgementModalVisible = true;
+    },
+
+    closeAcknowledgement() {
+      this.acknowledgementModalVisible = false;
+      this.selectedAcknowledgementService = null;
+    },
+
+    async submitAcknowledgement(data) {
+      if (!this.selectedAcknowledgementService) {
+        return;
+      }
+
+      this.acknowledgementLoading = true;
+
+      try {
+        const service = this.selectedAcknowledgementService;
+
+        const payload = {
+          service_request_id: service.id,
+
+          date: service.date ? service.date.substring(0, 10) : null,
+
+          date_completed: data.dateCompleted,
+
+          activity: data.activity,
+
+          platforms: data.platforms ? data.platforms.join(", ") : null,
+
+          categories:
+            data.categories && data.categories.length
+              ? data.categories.join(", ")
+              : null,
+
+          other_category: data.otherCategory || null,
+
+          note: data.note || null,
+        };
+
+        console.log("Creating acknowledgement:", payload);
+
+        await axios.post(`${API_BASE_URL}/acknowledgements`, payload);
+
+        this.closeAcknowledgement();
+
+        await this.fetchServices(true);
+
+        alert("Acknowledgement created successfully.");
+      } catch (error) {
+        console.error(
+          "Error creating acknowledgement:",
+          error.response ? error.response.data : error
+        );
+
+        alert(
+          error.response && error.response.data && error.response.data.message
+            ? error.response.data.message
+            : "Failed to create acknowledgement."
+        );
+      } finally {
+        this.acknowledgementLoading = false;
+      }
+    },
+
+    viewAcknowledgement(id) {
+      console.log("View acknowledgement:", id);
+
+      this.selectedAcknowledgementId = id;
+      this.acknowledgementViewVisible = true;
+      setTimeout(() => {
+        window.print();
+      }, 1000); // 500 milliseconds = 0.5 seconds
+    },
+
+    closeAcknowledgementView() {
+      this.acknowledgementViewVisible = false;
+      this.selectedAcknowledgementId = null;
+    },
+
+    // =========================================================
+    // NAMES
+    // =========================================================
+
+    async fetchNames() {
+      try {
+        const response = await axios.get(`${API_BASE_URL}/get_names_json`);
+
+        this.names = response.data
+          .map((person) => ({
+            ...person,
+
+            last_name: person.last_name.toUpperCase(),
+
+            first_name: person.first_name.toUpperCase(),
+
+            middle_init: person.middle_init
+              ? person.middle_init.toUpperCase()
+              : "",
+          }))
+          .sort((a, b) => a.last_name.localeCompare(b.last_name));
+      } catch (error) {
+        console.error("Error fetching names:", error);
+      }
+    },
+
+    getName(id) {
+      const person = this.names.find((name) => name.name_id === id);
+
+      if (!person) {
+        return "Invalid Person";
+      }
+
+      return `${person.first_name} ${person.middle_init} ${person.last_name}`;
+    },
+
+    // =========================================================
+    // SCROLL / PAGINATION
+    // =========================================================
+
+    handleScroll() {
+      const container = this.$refs.scrollContainer;
+
+      if (!container) {
+        return;
+      }
+
+      const nearBottom =
+        container.scrollTop + container.clientHeight >=
+        container.scrollHeight - 100;
+
+      if (nearBottom) {
+        this.fetchServices();
+      }
+    },
+
+    // =========================================================
+    // UTILITIES
+    // =========================================================
+
+    formatDate(dateString) {
+      if (!dateString) {
+        return "";
+      }
+
+      const date = new Date(dateString);
+
+      return date.toLocaleDateString("en-US", {
+        year: "numeric",
+        month: "long",
+        day: "numeric",
       });
-    } else {
-      await axios.post(`${API_BASE_URL}/services/update/${selectedServiceId.value}`, {
-        remarks: 'Disapproved',
-      });
-    }
-    await fetchServices(true);
-  } catch (error) {
-    console.error('Error updating service:', error);
-  } finally {
-    isPopupVisible.value = false;
-    selectedServiceId.value = null; // Reset the selected service ID
-  }
+    },
+  },
+};
+</script>
+
+<style scoped>
+.scrollable-table {
+  overflow-y: auto;
+  overflow-x: auto;
+  display: flex;
+  flex-grow: 1;
 }
-};
-
-const handleCancel = () => {
-isPopupVisible.value = false; // Close the popup
-};
-  
-  const deleteService = (id) => {
-    console.log('Delete service:', id);
-    // Implement deleting logic here
-  };
-  
-  const viewService = (id,ballyan) => {
-    console.log('View service:', id);
-    // router.push(`/ictsrfv/${id}`); // Navigate to service view
-  //window.open(`/ictsrfv/${id}`, '_blank'); // Open in a new tab
-   selectedview.value = id
-    if (ballyan == 1) {
-     viewFeedback(id)
-    }
-  };
-  // Function to close the view (optional since toggle handles this)
-  const closeView = () => {
-    selectedview.value = 0;
-    closeFeedback()
-  };
-  
-  const editFeedback = (id) => {
-    console.log('Edit feedback:', id);
-    // Implement editing logic here
-  };
-  
-  const deleteFeedback = (id) => {
-    console.log('Delete feedback:', id);
-    // Implement deleting logic here
-  };
-
-  const openFeedback = (id) => {
-    console.log('View feedback:', id);
-    // router.push(`/ictsffv/${id}`); // Navigate to feedback view
-    // window.open(`/ictsffv/${id}`, '_blank'); // Open in a new tab
-    feedbackView.value = id
-  };
-
-  const cancelFeedback = () => {
-    feedbackView.value = 0
-  }
-  
-  const viewFeedback = (id) => {
-    console.log('View feedback:', id);
-    // router.push(`/ictsffv/${id}`); // Navigate to feedback view
-    // window.open(`/ictsffv/${id}`, '_blank'); // Open in a new tab
-    selectedFeedbackView.value = id
-  };
-  
-  const closeFeedback = () => {
-    selectedFeedbackView.value = 0
-  }
-
-
-  </script>
-  
-  <style scoped>
-  .scrollable-table{
-    overflow-y: auto;
-    overflow-x: auto;
-    display: flex;
-    flex-grow: 1;
-  }
-  .admin-container {
+.admin-container {
   padding: 20px;
-  font-family: 'Arial', sans-serif;
+  font-family: "Arial", sans-serif;
   border-radius: 10px;
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
   width: 100%;
   min-height: 100vh;
-  display: flex; 
-  flex-direction: column; 
+  display: flex;
+  flex-direction: column;
 }
-  
+
 .title {
   text-align: center;
   font-size: 2em;
   color: #343a40;
-  margin-bottom: 10px; 
+  margin-bottom: 10px;
   position: sticky; /* Sticky positioning */
   top: 0; /* Stick to the top of the viewport */
-  background-color: #fff; 
-  z-index: 10; 
-  padding: 10px; 
+  background-color: #fff;
+  z-index: 10;
+  padding: 10px;
 }
 select {
-  background: linear-gradient(150deg, #DDC7AD, #92785b);
+  background: linear-gradient(150deg, #ddc7ad, #92785b);
   border: 2px solid #000000;
   border-radius: 12px;
   padding: 10px 20px;
   font-size: 16px;
-  font-family: 'Roboto', sans-serif;
+  font-family: "Roboto", sans-serif;
   color: #333;
-  transition: background-color 0.3s ease, border 0.3s ease;
+  transition:
+    background-color 0.3s ease,
+    border 0.3s ease;
   margin-left: 20px;
   font-weight: bolder;
 }
 option {
-  background-color: #DDC7AD;
+  background-color: #ddc7ad;
   color: black;
   font-weight: bolder;
 }
 option:hover {
-background-color: #ff0000;  /* Adjust the color for hover effect */
-color: #ff0000; /* Change text color on hover */
+  background-color: #ff0000; /* Adjust the color for hover effect */
+  color: #ff0000; /* Change text color on hover */
 }
-option:checked{
+option:checked {
   background-color: #92785b;
 }
 select:hover {
-  background-color: #8e8e8e !important;  /* Force hover effect */
-  color: #fff !important;  /* Change text color on hover */
+  background-color: #8e8e8e !important; /* Force hover effect */
+  color: #fff !important; /* Change text color on hover */
 }
 
 .luxury-title {
-display: flex;
-gap: 1rem;
-margin-bottom: 1rem;
-flex-wrap: wrap; /* allows wrapping on smaller screens */
+  display: flex;
+  gap: 1rem;
+  margin-bottom: 1rem;
+  flex-wrap: wrap; /* allows wrapping on smaller screens */
 }
 
 .luxury-title select {
-flex: 1;
-min-width: 150px;
-padding: 0.5rem;
-font-size: 1rem;
-max-width: 100%;
+  flex: 1;
+  min-width: 150px;
+  padding: 0.5rem;
+  font-size: 1rem;
+  max-width: 100%;
 }
 
 /* Stack selects vertically on small screens */
 @media (max-width: 768px) {
-.luxury-title {
-  flex-direction: column;
-  align-items: stretch;
-}
+  .luxury-title {
+    flex-direction: column;
+    align-items: stretch;
+  }
 
-.luxury-title select {
-  width: 95%;
-}
+  .luxury-title select {
+    width: 95%;
+  }
 }
 
 .radio-input {
@@ -537,9 +949,9 @@ max-width: 100%;
   width: 350px;
   overflow: hidden;
   border: 1px solid rgba(53, 52, 52, 0.226);
-  justify-content: center; 
-  z-index: 9; 
-  padding: 10px; 
+  justify-content: center;
+  z-index: 9;
+  padding: 10px;
   align-self: center;
   margin: auto;
   margin-top: 20px;
@@ -588,18 +1000,16 @@ max-width: 100%;
 .radio-input label:nth-child(2):has(input:checked) ~ .selection {
   transform: translateX(100%); /* Move selection to second option */
 }
-  
 
-
-.feedback{
-display: flex;
-flex-direction: row;
-justify-content: space-between;
-align-items: center;
+.feedback {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
 }
-.feedback button{
-width: 80px;
-height: auto;
+.feedback button {
+  width: 80px;
+  height: auto;
 }
 
 .actions {
@@ -619,7 +1029,6 @@ height: auto;
   transition: background 0.3s;
   margin: 0 5px;
   height: fit-content;
-  
 }
 .action-button2 {
   border-radius: 10px;
@@ -642,14 +1051,15 @@ height: auto;
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  background: linear-gradient(150deg, #DDC7AD, #92785b);
+  background: linear-gradient(150deg, #ddc7ad, #92785b);
   border-radius: 12px; /* Rounded corners */
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3); /* Subtle shadow */
   padding: 20px; /* Padding for inner content */
   z-index: 1000; /* Ensure it sits above other content */
   width: 320px; /* Fixed width for the popup */
   max-width: 90%; /* Responsive width */
-  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; /* Modern font */
+  font-family:
+    "Segoe UI", Tahoma, Geneva, Verdana, sans-serif; /* Modern font */
   color: #333; /* Text color */
 }
 
@@ -679,7 +1089,11 @@ height: auto;
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  background: linear-gradient(150deg, #a1834a, #b8860b); /* Gradient from light gold to dark gold */
+  background: linear-gradient(
+    150deg,
+    #a1834a,
+    #b8860b
+  ); /* Gradient from light gold to dark gold */
   border: solid black 2px;
   border-radius: 12px;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
@@ -687,7 +1101,7 @@ height: auto;
   z-index: 1000;
   width: 400px; /* Wider width for better spacing */
   max-width: 90%;
-  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
   color: #333;
 }
 
@@ -710,7 +1124,6 @@ height: auto;
   display: flex;
   justify-content: space-between; /* Evenly space buttons */
   margin-top: 20px; /* Space above buttons */
-
 }
 
 .button-group .action-button {
@@ -734,22 +1147,24 @@ height: auto;
   border: solid black 2px;
   border-radius: 10px;
   cursor: pointer;
-  transition: background-color 0.3s ease, transform 0.3s ease;
+  transition:
+    background-color 0.3s ease,
+    transform 0.3s ease;
   box-shadow: 0 10px 30px rgba(243, 156, 18, 0.3);
-  font-family: 'Playfair Display', serif;
+  font-family: "Playfair Display", serif;
 }
 button:hover {
   background-color: #6d6c6c;
   transform: translateY(-3px);
 }
-.status-filter{
+.status-filter {
   display: flex;
   flex-direction: row;
   align-items: center;
   justify-content: center;
   margin-left: 30px;
 }
-.status-filter select{
+.status-filter select {
   height: 50px;
 }
 
@@ -760,7 +1175,11 @@ button:hover {
   transform: translate(-50%, -50%);
   z-index: 1000;
   width: 400px;
-  background: linear-gradient(150deg, #a1834a, #b8860b); /* Gradient from light gold to dark gold */
+  background: linear-gradient(
+    150deg,
+    #a1834a,
+    #b8860b
+  ); /* Gradient from light gold to dark gold */
   border-radius: 16px;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
   padding: 20px;
@@ -837,7 +1256,9 @@ button:hover {
   font-weight: bold;
   border-radius: 20px;
   cursor: pointer;
-  transition: background-color 0.3s, color 0.3s;
+  transition:
+    background-color 0.3s,
+    color 0.3s;
 }
 
 .option-btn:hover {
@@ -852,7 +1273,8 @@ button:hover {
   margin-top: 20px;
 }
 
-.save-btn, .cancel-btn {
+.save-btn,
+.cancel-btn {
   padding: 10px 20px;
   font-size: 16px;
   border-radius: 50px;
@@ -894,55 +1316,149 @@ button:hover {
     opacity: 1;
   }
 }
-  
-  @media (max-width: 600px) {
-    .toggle-buttons {
-      flex-direction: column;
-    }
-  
-    .toggle {
-      margin-bottom: 10px;
-    }
-  
-    .action-button {
-      width: 100%;
-      margin-bottom: 5px;
-    }
-    .feedback{
-      flex-direction: column;
-    }
 
-    .actions {
-      flex-direction: column;
-      display: flex;
-      justify-content: center;
-      height: 110px;
-    }
-    .admin-container{
-      width: fit-content;
-    }
-    .edit-popup{
-      top: 30%;
-    }
+.acknowledgement-overlay {
+  position: fixed;
+  inset: 0;
+
+  background: rgba(0, 0, 0, 0.65);
+
+  display: flex;
+  justify-content: center;
+  align-items: center;
+
+  padding: 20px;
+
+  z-index: 9999;
+
+  overflow-y: auto;
+}
+
+.acknowledgement-modal {
+  width: 850px;
+  max-width: 95vw;
+  max-height: 95vh;
+
+  background: #ffffff;
+
+  border-radius: 14px;
+
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+
+  overflow: hidden;
+
+  display: flex;
+  flex-direction: column;
+}
+
+.acknowledgement-modal-header {
+  display: flex;
+
+  justify-content: space-between;
+  align-items: center;
+
+  padding: 18px 24px;
+
+  background: linear-gradient(150deg, #ddc7ad, #92785b);
+
+  border-bottom: 2px solid #000;
+}
+
+.acknowledgement-modal-header h2 {
+  margin: 0;
+
+  font-size: 21px;
+
+  color: #000;
+}
+
+.acknowledgement-modal-header p {
+  margin: 5px 0 0;
+
+  font-size: 13px;
+
+  color: #333;
+}
+
+.acknowledgement-close {
+  width: 42px;
+  height: 42px;
+
+  border: none;
+  border-radius: 50%;
+
+  background: #000;
+  color: #fff;
+
+  font-size: 28px;
+  line-height: 1;
+
+  cursor: pointer;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.acknowledgement-close:hover {
+  background: #444;
+
+  transform: none;
+}
+
+.acknowledgement-modal-body {
+  padding: 20px;
+
+  overflow-y: auto;
+}
+
+@media (max-width: 600px) {
+  .toggle-buttons {
+    flex-direction: column;
   }
 
-  @media print{
-    .outer, .status-filter{
-      display: none;
-    }
-    .formview{
-      margin-left: -15%;
-      width: fit-content;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      align-items: center;
-      align-self: center;
-    }
-    .formelements{
-      margin-top: -10px;
-    }
-
+  .toggle {
+    margin-bottom: 10px;
   }
-  </style>
-  
+
+  .action-button {
+    width: 100%;
+    margin-bottom: 5px;
+  }
+  .feedback {
+    flex-direction: column;
+  }
+
+  .actions {
+    flex-direction: column;
+    display: flex;
+    justify-content: center;
+    height: 110px;
+  }
+  .admin-container {
+    width: fit-content;
+  }
+  .edit-popup {
+    top: 30%;
+  }
+}
+
+@media print {
+  .outer,
+  .status-filter {
+    display: none;
+  }
+  .formview {
+    margin-left: -15%;
+    width: fit-content;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    align-self: center;
+  }
+  .formelements {
+    margin-top: -10px;
+  }
+}
+</style>

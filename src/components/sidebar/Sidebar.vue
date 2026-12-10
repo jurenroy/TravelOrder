@@ -16,6 +16,54 @@
           <span v-if="isMenuOpen" class="indent">Home</span>
         </router-link>
       </li>
+      <li>
+        <router-link
+          to="/dtr"
+          exact-active-class="active"
+          class="list-item"
+        >
+          <img :src="attendance" alt="Home" class="icon" />
+          <span v-if="isMenuOpen" class="indent" style="font-size: 14px"
+            >DTR</span
+          >
+        </router-link>
+      </li>
+      <li>
+        <router-link
+          to="/timelog"
+          exact-active-class="active"
+          class="list-item"
+        >
+          <img :src="clock" alt="Home" class="icon" />
+          <span v-if="isMenuOpen" class="indent" style="font-size: 14px"
+            >Time Attendance</span
+          >
+        </router-link>
+      </li>
+      <li>
+        <router-link
+          to="/passslip"
+          exact-active-class="active"
+          class="list-item"
+        >
+          <img :src="passslip" alt="Home" class="icon" />
+          <span v-if="isMenuOpen" class="indent" style="font-size: 14px"
+            >Pass Slip</span
+          >
+        </router-link>
+      </li>
+      <li v-if="isAdmin && !isGIP">
+        <router-link
+          to="/payslip"
+          exact-active-class="active"
+          class="list-item"
+        >
+          <img :src="payslip" alt="Home" class="icon" />
+          <span v-if="isMenuOpen" class="indent" style="font-size: 14px"
+            >Pay Slip</span
+          >
+        </router-link>
+      </li>
 
       <!-- Services Dropdown -->
       <!-- <li @click="toggleServices" class="dropdown">
@@ -25,7 +73,13 @@
           <span v-if="isMenuOpen" class="indent">Services</span>
         </router-link>
       </li> -->
-      <ul v-if="isServicesOpen" class="dropdown-menu">
+      <ul v-if="isServicesOpen && !isGIP" class="dropdown-menu">
+        <li>
+          <router-link to="/attachment" exact-active-class="active" class="list-item">
+            <img :src="accomplishment" alt="Travel Order" class="icon" />
+            <span v-if="isMenuOpen" class="indent">Attachments</span>
+          </router-link>
+        </li>
         <li>
           <span class="count" v-if="travelOrderCount">{{ travelOrderCount < 9 ? travelOrderCount : '9+' }}</span>
           <router-link to="/travelorder" exact-active-class="active" class="list-item">
@@ -38,6 +92,15 @@
           <router-link to="/leaveform" exact-active-class="active" class="list-item">
             <img :src="leaveform" alt="Leave Form" class="icon" />
             <span v-if="isMenuOpen" class="indent">Leave Form</span>
+          </router-link>
+          <!-- Leave Benefits sub-button — only visible when on /leaveform -->
+          <button v-if="isMenuOpen && $route.path === '/leaveform'" class="leave-benefits-btn" @click="$router.push('/leavecredit')">Leave Credits</button>
+        </li>
+        <li>
+          <span class="count" v-if="ReportCount">{{ ReportCount < 9 ? ReportCount : '9+' }}</span>
+          <router-link to="/report" exact-active-class="active" class="list-item">
+            <img :src="report" alt="Report" class="icon" />
+            <span v-if="isMenuOpen" class="indent">Report</span>
           </router-link>
         </li>
         <li>
@@ -125,6 +188,12 @@
   import logoutIcon from '../../assets/sidebar/logout.png'; // Import your logout icon
   import registration from '@/assets/sidebar/registration.png';
   import employeelist from '@/assets/sidebar/employeelist.png';
+  import payslip from "@/assets/sidebar/payslip.png";
+  import passslip from "@/assets/sidebar/passslip.png";
+  import attendance from "@/assets/sidebar/attendance.png";
+  import accomplishment from "@/assets/sidebar/folder.png";
+  import report from "@/assets/sidebar/report.png";
+  import clock from "@/assets/sidebar/clock.png";
   import { usePendingStore } from '@/store/pending';
   import { useAuthStore } from '@/store/auth';
   import CryptoJS from 'crypto-js';
@@ -147,6 +216,12 @@
         logoutIcon,
         registration,
         employeelist,
+        passslip,
+        payslip,
+        attendance,
+        accomplishment,
+        report,
+        clock,
         Footer,
         pendingStore: usePendingStore(),
         authStore: useAuthStore(),
@@ -169,8 +244,14 @@
     ICTRequestCount() {
       return this.pendingStore.ictrequest
     },
+    ReportCount() {
+      return this.pendingStore.report
+    },
     isAdmin() {
       return this.authStore.name_id == 76
+    },
+    isGIP() {
+      return [102, 103, 104, 105, 106, 107, 108, 109, 110].includes(this.authStore.name_id)
     },
     isPasswordDefault() {
       const decryptedPassword = CryptoJS.AES.decrypt(this.authStore.password, 'jUr3ñr0yR@br4g@n').toString(CryptoJS.enc.Utf8);
@@ -187,7 +268,10 @@
       handleResize() {
       this.isMobile = window.innerWidth <= 768; // Update the value on resize
       this.$emit('toggle-sidebar', this.isMenuOpen); // Emit event to parent
-      }
+      },
+      openLink(url) {
+      window.open(url, '_blank');
+    }
     },
     mounted() {
     window.addEventListener('resize', this.handleResize);
@@ -199,6 +283,26 @@
   </script>
   
   <style scoped>
+  .leave-benefits-btn {
+  display: flex;
+  align-items: center;
+  margin-left: 32px;
+  margin-top: 4px;
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 5px;
+  padding: 4px 12px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.2s;
+  white-space: nowrap;
+}
+
+.leave-benefits-btn:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
   /* Sidebar styles */
   aside {
     background: linear-gradient(to bottom, #f0c36d, #b8860b); /* Gradient from light gold to dark gold */
@@ -288,7 +392,7 @@ aside.mobile-footer {
   }
   
   li {
-    margin: 15px 0;
+    margin: 5px 0;
   }
   
   .indent {
@@ -327,7 +431,7 @@ aside.mobile-footer {
   }
   
   .dropdown-menu li {
-    margin: 10px 0; /* Space between dropdown items */
+    margin: 5px 0; /* Space between dropdown items */
   }
   .count {
   background-color: #ff0000; /* Optional: background color for visibility */

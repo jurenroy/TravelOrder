@@ -422,6 +422,7 @@ const isSickLeave = computed(() => {
         'Special Leave Benefits for Women',
         'Special Emergency (Calamity) Leave',
         'Adoption Leave',
+        'Wellness Leave',
         'Others',
       ]);
   
@@ -430,7 +431,7 @@ const isSickLeave = computed(() => {
   
       // Function to update leave descriptions based on leave type
       const updateLeaveDescriptions = () => {
-        if (form.value.type === 'Vacation Leave' || form.value.type === 'Special Privilege Leave') {
+        if (form.value.type === 'Vacation Leave' || form.value.type === 'Special Privilege Leave' || form.value.type === 'Wellness Leave') {
           leaveDescriptions.value = ['Within the Philippines', 'Abroad (Specify)'];
         } else if (form.value.type === 'Sick Leave') {
           leaveDescriptions.value = ['In Hospital (Specify Illness)', 'Out Patient (Specify Illness)'];
@@ -589,7 +590,7 @@ const findEmployeeAndPosition = async () => {
       form.value.dateToday = order.date.split(' ')[0];
       form.value.type = order.type;
       updateLeaveDescriptions()
-      if (order.type.includes("Vacation Leave")){
+      if (order.type.includes(["Vacation Leave", "Wellness Leave"])){
         // Assign the relevant part of the detail to form.value.detail
       if (order.detail.includes("Within the Philippines")) {
           form.value.detail = "Within the Philippines"; // Set the detail

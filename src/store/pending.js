@@ -8,6 +8,7 @@ export const usePendingStore = defineStore({
       travelorder: 0,
       leaveform: 0,
       ictrequest: 0,
+      report: 0,
       ...pendingCounts ? JSON.parse(pendingCounts) : {},
     };
   },
@@ -19,6 +20,8 @@ export const usePendingStore = defineStore({
           this.leaveform = count; // Set account_id
         } else if (type == 'ictrequest'){
           this.ictrequest = count; // Set account_id
+        } else if (type == 'report'){
+          this.report = count; // Set account_id
         }
         this.saveToLocalStorage(); // Save to localStorage
         console.log('saved', type)
@@ -28,6 +31,7 @@ export const usePendingStore = defineStore({
         travelorder: this.travelorder,
         leaveform: this.leaveform,
         ictrequest: this.ictrequest,
+        report: this.report,
       }));
     },
   },

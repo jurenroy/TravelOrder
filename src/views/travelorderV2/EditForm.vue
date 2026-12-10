@@ -349,51 +349,42 @@
         this.isRed = false
       },
       fetchData() {
-        console.log('una daw')
-        fetch(`${API_BASE_URL}/get_names_json/`)
-          .then(response => response.json())
-          .then(data => {
-            this.names = data;
-            if (this.names) {
-              if (this.authStore.account_type == 1) {
-              } else if (this.authStore.account_type !== 1) {
-                this.names = this.names.filter(nem => parseInt(nem.name_id) === parseInt(this.authStore.name_id))
-              }
-            }
-          })
-          .catch(error => {
-            console.error('Error fetching names:', error);
-          });
-  
-        fetch(`${API_BASE_URL}/get_employees_json/`)
-          .then(response => response.json())
-          .then(data => {
-            this.employees = data;
-            this.fetchSelectedEmployee()
-          })
-          .catch(error => {
-            console.error('Error fetching employees:', error);
-          });
-        // Fetch positions data
-        fetch(`${API_BASE_URL}/get_positions_json/`)
-          .then(response => response.json())
-          .then(data => {
-            this.positions = data;
-          })
-          .catch(error => {
-            console.error('Error fetching positions:', error);
-          });
-  
-        // Fetch divisions data
-        fetch(`${API_BASE_URL}/get_divisions_json/`)
-          .then(response => response.json())
-          .then(data => {
-            this.divisions = data;
-          })
-          .catch(error => {
-            console.error('Error fetching divisions:', error);
-          });
-      },
+  axios.get(`${API_BASE_URL}/get_reference_data/`)
+    .then(response => {
+      const data = response.data;
+
+      this.names = data.names;
+      this.employees = data.employees;
+      this.accounts = data.accounts;
+      this.positions = data.positions;
+      this.divisions = data.divisions;
+
+      if (this.accountIdz) {
+
+        this.accountz = this.accounts.find(
+          acc => parseInt(acc.account_id) === parseInt(this.accountIdz)
+        );
+
+        if (this.accountz) {
+
+          if (this.accountz.type_id == 1) {
+            console.log(this.accountz.type_id);
+
+          } else {
+            console.log(this.accountz.type_id);
+
+            this.names = this.names.filter(
+              nem => parseInt(nem.name_id) === parseInt(this.accountz.name_id)
+            );
+          }
+
+        }
+      }
+    })
+    .catch(error => {
+      console.error('Error fetching reference data:', error);
+    });
+},
       fetchTravelOrderData() {
       axios.get(`${API_BASE_URL}/get_forms_json/${this.travelOrderId}`)
         .then(response => {
@@ -437,7 +428,7 @@
     mounted() {
       this.fetchData();
       this.fetchTravelOrderData(); // Fetch travel order data based on the ID
-      this.fetchSelectedEmployee();
+      // this.fetchSelectedEmployee();
       
     },
   };

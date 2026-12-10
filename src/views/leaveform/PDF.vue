@@ -1,6 +1,13 @@
 <template>
    <div class="a4-containerz">
        <div class="a4-contentz">
+        <img
+        v-if="iscancelled"
+        :src="bg"
+        alt="A4-sized photo"
+        class="a4-photo"
+        @contextmenu.prevent
+      />
            <div style="display: flex; flex-direction: row; justify-content: center;">
                <img :src="image1" alt="Background Image" class="pic1">
                <div style="text-align: center;">
@@ -645,9 +652,41 @@
            </div>
            <div>
           <div class="cuearez">
-          <img :src="qrCodeUrl" alt="QR Code" v-if="qrCodeUrl" class="bigzz" @contextmenu.prevent>
-          <img :src="imageSrc" alt="QR Code" v-if="qrCodeUrl" class="centzz" @contextmenu.prevent>
-          <p class="qrquotez" style="font-size: 9px;">This is an official Leave Form approved digitally and generated from <br/>the MGB-X Online Leave Form. No original signature is required.</p>
+          <!-- <img :src="qrCodeUrl" alt="QR Code" v-if="qrCodeUrl" class="bigzz" @contextmenu.prevent>
+          <img :src="imageSrc" alt="QR Code" v-if="qrCodeUrl" class="centzz" @contextmenu.prevent> -->
+          <img
+        v-if="qrCodeUrl"
+        :src="qrCodeUrl"
+        alt="QR Code"
+        class="certificate-qr"
+        style="
+          width: 90px;
+          height: 90px;
+          position: fixed;
+          left: 0;
+          bottom: 0;
+          z-index: 5;
+        "
+      />
+
+      <img
+        v-if="qrCodeUrl"
+        :src="imageSrc"
+        alt="Image"
+        class="centz"
+        style="
+          width: 60px;
+          height: auto;
+          position: fixed;
+          left: 0;
+          bottom: 0;
+          z-index: 6;
+          margin-left: 20px;
+          margin-bottom: 15px;
+        "
+        @contextmenu.prevent
+      />
+          <p class="qrquotez" style="font-size: 9px; position: fixed;left: 0;bottom: 0; margin-left: 100px;">This is an official Leave Form approved digitally and generated from <br/>the MGB-X Online Leave Form. No original signature is required.</p>
           </div>
         </div>
           <!-- <div class="leavebuttonss">
@@ -663,6 +702,7 @@
 import modeCtrGladman from 'crypto-js/mode-ctr-gladman';
 import image1 from '../../assets/background_image.png'
 import image2 from '../../assets/bago.png'
+import bg from "../../assets/hnfc.png";
 import axios from 'axios';
 import { API_BASE_URL } from '../../config';
 import mgbx from '../../assets/mgbx.png'
@@ -688,6 +728,7 @@ export default {
            leaveshowhome:true,
            image1: image1,
            image2: image2,
+           bg: bg,
            datetoday: '',
            secch: 'JOANNE ROSE O. ALVAREZ',
            secchpos: 'Administrative Officer V (HRMO)',
@@ -770,6 +811,7 @@ export default {
                "RODANTE B. FELINA",
                "LIBERTY B. DAITIA",
                "JOY CHRISTINE V. ASIS",
+               "ANSHAWER D. BARA-ACAL"
            ],
            designations: [
                "Chief, MMD",
@@ -779,9 +821,12 @@ export default {
                "OIC, Regional Director",
                "Chief Administrative Officer",
                "OIC, Geoscicnce Division",
+               "OIC, MSESDD",
+               "Regional Director",
            ],
            dayszz: '',
            dateszz: '',
+            iscancelled: false,
        };
    },
    watch: {
@@ -859,13 +904,12 @@ export default {
            }
        },
    },
-
+  async created() {
+    await this.fetchReference();
+    this.fetchLeaveForms(this.leaveform_id)
+  },
    mounted() {
-       this.fetchAccounts();
-       this.fetchNames();
-       this.fetchemployee();
        this.comparePosition();
-       this.fetchLeaveForms(this.leaveform_id)
    },
 
    methods: {
@@ -883,26 +927,7 @@ export default {
       }
     },
         
-       async fetchAccounts() {
-
-           try {
-               const response = await axios.get(`${API_BASE_URL}/get_accounts_json`);
-
-               this.accounts = response.data  
-
-           } catch (error) {
-               console.error('Error fetching accounts:', error);
-           }
-       },
-
-       async fetchNames() {
-           try {
-               const response = await axios.get(`${API_BASE_URL}/get_names_json`);
-               this.names = response.data;
-           } catch (error) {
-               console.error('Error fetching names:', error);
-           }
-       },
+       
        getPositionById(id, arrayName) {
            const array = this[arrayName];
            if (!array) {
@@ -911,25 +936,22 @@ export default {
            const item = array.find(item => item.position_id === id);
            return item ? item.position_name : '';
        },
-       fetchemployee() {
-           fetch(`${API_BASE_URL}/get_employees_json/`)
-               .then(response => response.json())
-               .then(data => {
-                   this.employees = data
-               })
-               .catch(error => {
-                   console.error('Error fetching employees:', error);
-               });
-           // Fetch positions data
-           fetch(`${API_BASE_URL}/get_positions_json/`)
-               .then(response => response.json())
-               .then(data => {
-                   this.positions = data
-               })
-               .catch(error => {
-                   console.error('Error fetching positions:', error);
-               });
-       },
+       async fetchReference() {
+      try {
+        const response = await axios.get(
+          `${API_BASE_URL}/get_reference_data`
+        );
+
+        this.names = response.data.names;
+        this.accounts = response.data.accounts;
+        this.positions = response.data.positions;
+        this.employees = response.data.employees;
+
+        console.log("Reference loaded");
+      } catch (error) {
+        console.error("Reference error:", error);
+      }
+    },
        fetchLeaveForms(leaveformID) {
         console.log(leaveformID)
       axios.get(`${API_BASE_URL}/get_leave_json/${leaveformID}`)
@@ -961,11 +983,40 @@ export default {
             this.division = this.employees.find(emp => emp.name_id == this.leaveForms.name_id).division_id
 
                     if ([15, 21, 45, 48, 3].includes(this.name_id)) {
-                       this.reco = this.isChief ?  this.signatories[4] : ''
-                       this.recopost = this.isChief ?  this.designations[4] : ''
-                       this.rd = this.isChief ? '' : this.signatories[4]
-                       this.rdpos = this.isChief ?  '' : this.designations[4]
-                   } else if (this.name_id == 20) {
+                       
+                        if (this.leaveForms.appby == 98 || this.leaveForms.appby == null){
+                            if (this.isChief){
+                                this.reco = 'ALVIN S. REQUIMIN'
+                                this.recopos = 'OIC, REGIONAL DIRECTOR'
+                                if (this.leaveForms.appby == 20){
+                                this.reco = 'RODANTE B. FELINAzz'
+                                this.recopos = new Date(this.leaveForms.date) > new Date('2026-05-03')
+                                 ? 'REGIONAL DIRECTOR'
+                                 : 'OIC, REGIONAL DIRECTOR';
+                                }
+                                this.rd=''
+                                this.rdpos=''
+                            }else if (!this.isChief){
+                                this.rd = 'ALVIN S. REQUIMIN'
+                                this.rdpos = 'OIC, REGIONAL DIRECTOR'
+                            }
+                           }
+                           else if (this.leaveForms.appby == 20){
+                           this.rd = 'RODANTE B. FELINA'
+                           this.rdpos = new Date(this.leaveForms.date) > new Date('2026-05-03')
+                            ? 'REGIONAL DIRECTOR'
+                            : 'OIC, REGIONAL DIRECTOR';
+
+                            
+                            
+                           }
+                    //    this.rd = this.isChief ? '' : this.signatories[4]
+                    //    this.rdpos = this.isChief ?  '' : (
+                    //         new Date(this.leaveForms.date) > new Date('2026-05-03')
+                    //             ? this.designations[8]
+                    //             : this.designations[4]
+                    //     )
+                   } else if (this.name_id == 20 || this.name_id == 98) {
                        this.reco = ''
                        this.recopost = ''
                        this.rd = ''
@@ -975,9 +1026,15 @@ export default {
                        {
                            this.reco = this.signatories[0]
                            this.recopost = this.designations[0]
-                           if (this.leaveForms.appby == 20 || this.leaveForms.appby == null){
-                           this.rd = 'RODANTE B. FELINA'
+                           if (this.leaveForms.appby == 98 || this.leaveForms.appby == null){
+                           this.rd = 'ALVIN S. REQUIMIN'
                            this.rdpos = 'OIC, REGIONAL DIRECTOR'
+                           }
+                           else if (this.leaveForms.appby == 20){
+                           this.rd = 'RODANTE B. FELINA'
+                           this.rdpos = new Date(this.leaveForms.date) > new Date('2026-05-03')
+                            ? 'REGIONAL DIRECTOR'
+                            : 'OIC, REGIONAL DIRECTOR';
                            } else if (this.leaveForms.appby == 21) {
                                this.rd = this.signatories[0]; // "JANICE B. FUROG"
                                this.rdpos = this.designations[0]; // "Chief, MMD"
@@ -997,9 +1054,15 @@ export default {
                         console.log('fad')
                            this.reco = this.signatories[1]
                            this.recopost = this.designations[1]
-                           if (this.leaveForms.appby == 20 || this.leaveForms.appby == null){
-                           this.rd = 'RODANTE B. FELINA'
+                           if (this.leaveForms.appby == 98 || this.leaveForms.appby == null){
+                           this.rd = 'ALVIN S. REQUIMIN'
                            this.rdpos = 'OIC, REGIONAL DIRECTOR'
+                           }
+                           else if (this.leaveForms.appby == 20){
+                           this.rd = 'RODANTE B. FELINA'
+                           this.rdpos = new Date(this.leaveForms.date) > new Date('2026-05-03')
+                            ? 'REGIONAL DIRECTOR'
+                            : 'OIC, REGIONAL DIRECTOR';
                            } else if (this.leaveForms.appby == 21) {
                                this.rd = this.signatories[0]; // "JANICE B. FUROG"
                                this.rdpos = this.designations[0]; // "Chief, MMD"
@@ -1028,9 +1091,15 @@ export default {
                            console.log('mamjo')
                         }
 
-                           if (this.leaveForms.appby == 20 || this.leaveForms.appby == null){
-                           this.rd = 'RODANTE B. FELINA'
+                           if (this.leaveForms.appby == 98 || this.leaveForms.appby == null){
+                           this.rd = 'ALVIN S. REQUIMIN'
                            this.rdpos = 'OIC, REGIONAL DIRECTOR'
+                           }
+                           else if (this.leaveForms.appby == 20){
+                           this.rd = 'RODANTE B. FELINA'
+                           this.rdpos = new Date(this.leaveForms.date) > new Date('2026-05-03')
+                            ? 'REGIONAL DIRECTOR'
+                            : 'OIC, REGIONAL DIRECTOR';
                            } else if (this.leaveForms.appby == 21) {
                                this.rd = this.signatories[0]; // "JANICE B. FUROG"
                                this.rdpos = this.designations[0]; // "Chief, MMD"
@@ -1047,11 +1116,30 @@ export default {
                        
                    } else if (this.division == 4) {
                        {
-                           this.reco = this.signatories[3]
-                           this.recopost = this.designations[3]
-                           if (this.leaveForms.appby == 20 || this.leaveForms.appby == null){
-                           this.rd = 'RODANTE B. FELINA'
+                            const recoFile = this.leaveForms.recommendation?.split('/').pop();
+
+                            if (!recoFile) {
+                                this.reco = this.signatories[7];
+                                this.recopost = this.designations[7];
+                            
+                            } else if (recoFile === 'Ic3OO1KlDy99HlSmcA4s9TVTRHP5i04jHvu78EsS.png') {
+                                this.reco = this.signatories[3];
+                                this.recopost = this.designations[3];
+                            
+                            } else {
+                                this.reco = this.signatories[7];
+                                this.recopost = this.designations[7];
+                            }
+
+                           if (this.leaveForms.appby == 98 || this.leaveForms.appby == null){
+                           this.rd = 'ALVIN S. REQUIMIN'
                            this.rdpos = 'OIC, REGIONAL DIRECTOR'
+                           }
+                           else if (this.leaveForms.appby == 20){
+                           this.rd = 'RODANTE B. FELINA'
+                           this.rdpos = new Date(this.leaveForms.date) > new Date('2026-05-03')
+                            ? 'REGIONAL DIRECTOR'
+                            : 'OIC, REGIONAL DIRECTOR';
                            } else if (this.leaveForms.appby == 21) {
                                this.rd = this.signatories[0]; // "JANICE B. FUROG"
                                this.rdpos = this.designations[0]; // "Chief, MMD"
@@ -1070,9 +1158,15 @@ export default {
                        {
                            this.reco = ''
                            this.recopost = ''
-                           if (this.leaveForms.appby == 20 || this.leaveForms.appby == null){
-                           this.rd = 'RODANTE B. FELINA'
+                           if (this.leaveForms.appby == 98 || this.leaveForms.appby == null){
+                           this.rd = 'ALVIN S. REQUIMIN'
                            this.rdpos = 'OIC, REGIONAL DIRECTOR'
+                           }
+                           else if (this.leaveForms.appby == 20){
+                           this.rd = 'RODANTE B. FELINA'
+                           this.rdpos = new Date(this.leaveForms.date) > new Date('2026-05-03')
+                            ? 'REGIONAL DIRECTOR'
+                            : 'OIC, REGIONAL DIRECTOR';
                            } else if (this.leaveForms.appby == 21) {
                                this.rd = this.signatories[0]; // "JANICE B. FUROG"
                                this.rdpos = this.designations[0]; // "Chief, MMD"
@@ -1104,6 +1198,7 @@ export default {
             this.datetoday =this.trimDate(this.leaveForms.date)
             this.dayszz = this.leaveForms.days
             this.dateszz = this.leaveForms.dates
+            this.iscancelled = this.leaveForms.cancelled == 1;
 
             if (this.leaveForms.commutation == "Not Requested"){
                 this.commutationLeavetype = [1];
@@ -1464,6 +1559,7 @@ export default {
    margin: 0 auto;
    padding: 10px;
    border: 1px solid #ccc;
+   display: none;
 }
 
 .a4-contentz {
@@ -1507,7 +1603,7 @@ export default {
 }
 
 .cuearez{
-  display: flex; flex-direction: column; position: absolute; bottom: 0; right: 0;
+  display: none;
 }
 
 .bigzz{
@@ -1527,7 +1623,11 @@ export default {
     .qrquote {
     margin-top: 50px;
     }
+    .cuearez{
+        display: flex;
+    }
     .a4-containerz {
+        display: flex;
     border: none;
     height: calc(100vh - 40px); /* Adjust height to fit one page */
     max-height: 100%;

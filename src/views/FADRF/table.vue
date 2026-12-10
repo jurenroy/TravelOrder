@@ -621,7 +621,7 @@ export default {
       this.selectedItem = item;
       this.selectedName = name;
       this.selectedSignature =
-        "http://202.137.117.84:8011/storage/" +
+        `${API_BASE_URL}/storage/` +
         this.accounts.filter((acc) => acc.name_id === item.name_id)[0]
           .signature;
       console.log(this.selectedSignature);
@@ -1176,7 +1176,7 @@ window.onload = function () {
   var img = new Image();
   img.src = "src/assets/bago.png";
   img.src = "src/assets/logo.png";
-  img.src = `http://202.137.117.84:8011/storage/VeNHQjkJ3QJIvccRXCrQlSglM4MQqlB706xHXDte.png`;
+  img.src = `${API_BASE_URL}/storage/VeNHQjkJ3QJIvccRXCrQlSglM4MQqlB706xHXDte.png`;
 };
 </script>
 

@@ -67,27 +67,11 @@ const setAccount = async () => {
   }
 };
 
-
-
-
-const fetchAccounts = async () => {
-
-  try {
-    Usernames.value = false
-    const response = await axios.get(`${API_BASE_URL}/get_accounts_json`);
-
-    accounts.value = response.data;
-    Usernames.value = true
-  } catch (error) {
-    console.error('Error fetching accounts:', error);
-  }
-};
-
 const fetchEmployee = async () => {
   try {
-    const response = await axios.get(`${API_BASE_URL}/get_employees_json`);
-    employees.value = response.data.filter(emp => emp.chief > 0)
-    const selectedEmp = response.data.find(emp => emp.rd !== null);
+    const response = await axios.get(`${API_BASE_URL}/get_reference_data`);
+    employees.value = response.data.employees.filter(emp => emp.chief > 0)
+    const selectedEmp = response.data.employees.find(emp => emp.rd !== null);
     if (selectedEmp) {
       setEmployee.value = selectedEmp.name_id;
       selectedEmployee.value = selectedEmp.name_id;
@@ -95,19 +79,12 @@ const fetchEmployee = async () => {
       setEmployee.value = null;
       selectedEmployee.value = null;
     }
-  } catch (error) {
-    console.error('Error fetching employees:', error);
-  }
-};
+    Usernames.value = false
+    accounts.value = response.data.accounts;
+    Usernames.value = true
 
-
-const fetchNames = async () => {
-  try {
-    const response = await axios.get(`${API_BASE_URL}/get_names_json`);
-    names.value = response.data;
-
+    names.value = response.data.names;
     const account = accounts.value.find(acc => acc.account_id === parseInt(accountIdz));
-
     if (account) {
       const nameId = account.name_id;
       const foundName = names.value.find(name => name.name_id === nameId);
@@ -116,12 +93,12 @@ const fetchNames = async () => {
         nameLoaded.value = true;
       } else {
       }
-    } else {
     }
   } catch (error) {
-    console.error('Error fetching names:', error);
+    console.error('Error fetching employees:', error);
   }
 };
+
 
 const getName = (nameId) => {
   const namec = names.value.find(name => name.name_id === nameId);
@@ -138,9 +115,8 @@ const setOTPv = () => {
 }
 
 setOTPv();
-fetchAccounts();
 fetchEmployee();
-fetchNames();
+
 
 
 

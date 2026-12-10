@@ -122,7 +122,7 @@
             </div>
             
             <img 
-              src="http://202.137.117.84:8011/storage/images/9atB1WAmuVpgCcpu22L3klSzrxpsBzsLTuGrNqdu.png" 
+              :src="apiUrl('/storage/images/9atB1WAmuVpgCcpu22L3klSzrxpsBzsLTuGrNqdu.png')"
               alt="Signature Image"
               style="height: 60px; width: 90px;margin-bottom: -80px; margin-left: 40px;"
             />
@@ -140,6 +140,28 @@
               <p>It is valid without a physical signature as long as unaltered.</p>
             </div>
           </div>
+          <div class="cueare">
+          <p class="footerz" style="color: transparent">MGB-X-FAD-FO-033</p>
+          <img
+            :src="qrCodeUrl"
+            alt="QR Code"
+            v-if="qrCodeUrl"
+            class="bigz"
+            @contextmenu.prevent
+          />
+          <img
+            :src="imageSrc"
+            alt="QR Code"
+            v-if="qrCodeUrl"
+            class="centz"
+            @contextmenu.prevent
+          />
+          <p class="qrquote" style="font-size: 9px; color: transparent">
+            This is an official Travel Order approved digitally and generated
+            from <br />the MGB-X Online Travel Order. No original signature is
+            required.
+          </p>
+        </div>
         </div>
       </div>
     </div>
@@ -204,19 +226,18 @@ export default {
     }
     };
   },
+  async created() {
+    await this.fetchReference();
+
+    if (this.clearance_id !== 0) {
+      this.fetchData(this.clearance_id);
+    }
+  },
   mounted() {
     if (window.location.pathname === '/travelclearance') {
       this.blareClass = 'blare';
     } else {
       this.blareClass = 'blareblank';
-    }
-    this.fetchNames();
-    this.fetchPositions();
-    this.fetchDivisions();
-    this.fetchEmployees();
-    this.fetchAccounts();
-    if (this.clearance_id !== 0) {
-      this.fetchData(this.clearance_id);
     }
   },
   watch: {
@@ -227,6 +248,9 @@ export default {
     }
   },
   methods: {
+    apiUrl(path) {
+      return `${API_BASE_URL}${path.startsWith('/') ? path : '/' + path}`
+    },
     async generateQRCode() {
       const textToEncode = `MGBX TRAVEL CLEARANCE \nCLEARANCE NO. ${this.clearance_number}\n${this.name}\nDate of Travel: ${this.departure} - ${this.arrival}\nDestination: ${this.destination}\nPurpose: ${this.purpose}`;
       try {
@@ -244,53 +268,22 @@ export default {
           console.error('Error fetching data:', error);
         });
     },
-    fetchNames() {
-      axios.get(`${API_BASE_URL}/get_names_json`)
-        .then(response => {
-          this.names = response.data;
-        })
-        .catch(error => {
-          console.error('Error fetching names:', error);
-        });
-    },
-    fetchPositions() {
-      fetch(`${API_BASE_URL}/get_positions_json/`)
-        .then(response => response.json())
-        .then(data => {
-          this.positions = data;
-        })
-        .catch(error => {
-          console.error('Error fetching positions:', error);
-        });
-    },
-    fetchDivisions() {
-      fetch(`${API_BASE_URL}/get_divisions_json/`)
-        .then(response => response.json())
-        .then(data => {
-          this.divisions = data;
-        })
-        .catch(error => {
-          console.error('Error fetching divisions:', error);
-        });
-    },
-    fetchEmployees() {
-      fetch(`${API_BASE_URL}/get_employees_json/`)
-        .then(response => response.json())
-        .then(data => {
-          this.employees = data;
-        })
-        .catch(error => {
-          console.error('Error fetching employees:', error);
-        });
-    },
-    fetchAccounts() {
-      axios.get(`${API_BASE_URL}/get_accounts_json`)
-        .then(response => {
-          this.accounts = response.data;
-        })
-        .catch(error => {
-          console.error('Error fetching accounts:', error);
-        });
+    async fetchReference() {
+      try {
+        const response = await axios.get(
+          `${API_BASE_URL}/get_reference_data`
+        );
+
+        this.names = response.data.names;
+        this.accounts = response.data.accounts;
+        this.positions = response.data.positions;
+        this.divisions = response.data.divisions;
+        this.employees = response.data.employees;
+
+        console.log("Reference loaded");
+      } catch (error) {
+        console.error("Reference error:", error);
+      }
     },
     getPosition(position_id) {
       const selectedPosition = this.positions.find(position => position.position_id === position_id);

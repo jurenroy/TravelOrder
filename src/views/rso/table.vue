@@ -1,4 +1,32 @@
 <template>
+  <div v-if="showDeleteModal" class="modal-overlay">
+
+    <div class="delete-modal">
+
+        <h3>Delete RSO</h3>
+
+        <p>
+            Are you sure you want to delete
+            <strong>{{ selectedRso.rso_number }}</strong>?
+        </p>
+
+        <div class="modal-actions">
+
+            <button class="cancel-b0tn" @click="closeDeleteModal">
+                No
+            </button>
+
+            <button class="confirm-btn" @click="confirmDelete">
+                Yes, Delete
+            </button>
+
+        </div>
+
+    </div>
+
+</div>
+
+
   <div>
     <!-- Search and Filter Section -->
     <div class="filter-section">
@@ -18,19 +46,19 @@
     <div v-if="mawala" class="outer">
       <div class="scrollable-table">
         <table>
-          <thead style="z-index: 0;">
+          <thead style="z-index: 1;">
             <tr>
-              <th style="text-align: center; " @click="sortData('rso_number')">RSO Number
+              <th style="text-align: center; " @click="sortData('rso_number')">SO Number
                 <span :style="{ color: sortOrder === 'asc' ? 'green' : sortOrder === 'desc' ? 'red' : 'black', fontWeight: 'bold' }" v-if="sortKey == 'rso_number'">
                   {{ sortOrder === 'asc' ? '↑' : sortOrder === 'desc' ? '↓' : '' }}
                 </span>
               </th>
-              <th style="text-align: center;" @click="sortData('rso_date')">RSO Date
+              <th style="text-align: center;" @click="sortData('rso_date')">SO Date
                 <span :style="{ color: sortOrder === 'asc' ? 'green' : sortOrder === 'desc' ? 'red' : 'black', fontWeight: 'bold' }" v-if="sortKey == 'rso_date'">
                   {{ sortOrder === 'asc' ? '↑' : sortOrder === 'desc' ? '↓' : '' }}
                 </span>
               </th>
-              <th style="text-align: center;">RSO Subject</th>
+              <th style="text-align: center;">SO Subject</th>
               <th style="text-align: center;" @click="sortData('scheduled_dates')">Scheduled Dates
                 <span :style="{ color: sortOrder === 'asc' ? 'green' : sortOrder === 'desc' ? 'red' : 'black', fontWeight: 'bold' }" v-if="sortKey == 'scheduled_dates'">
                   {{ sortOrder === 'asc' ? '↑' : sortOrder === 'desc' ? '↓' : '' }}
@@ -45,14 +73,16 @@
               <td>{{ item.rso_number }}</td>
               <td>{{ item.rso_date }}</td>
               <td>{{ item.rso_subject }}</td>
-              <td>{{ item.rso_scheduled_dates_from }} to {{ item.rso_scheduled_dates_to }}</td>
+              <td>{{ item.rso_scheduled_dates_from }} {{item.rso_scheduled_dates_from && item.rso_scheduled_dates_to ? 'to' : ''}} {{ item.rso_scheduled_dates_to }} {{ formatInclusiveDates(item.inclusivedates) }}</td>
               <td>{{ getName(item.rso_name) }}</td>
               <td>
                 <!-- Edit button to open modal -->
+                 <div v-if="isAdmin">
                 <button class="edit-btn" @click="$refs.rsoModal.openEditModal(item)">Edit</button>
-                <div v-if="item.rso_scan_copy">
-                  <button class="view-btn" @click="openImageModal(item.rso_scan_copy)">View File</button>
+                <button class="delete-btn" @click="openDeleteModal(item)">Delete</button>
                 </div>
+                  <button class="view-btn" @click="openImageModal(item.rso_scan_copy)">View File</button>
+                
               </td>
             </tr>
           </tbody>
@@ -63,7 +93,7 @@
   </div>
 
   <!-- Image Modal -->
-  <div v-if="isImageModalOpen" class="image-modal" @click="closeImageModal">
+  <!-- <div v-if="isImageModalOpen" class="image-modal" @click="closeImageModal">
     <div class="image-modal-content" @click.stop>
       <img :src="imgurl" alt="Scan Copy" class="modal-image" />
       <div class="image-modal-buttons">
@@ -71,7 +101,18 @@
         <button @click="closeImageModal" class="close-botn">Close</button>
       </div>
     </div>
+  </div> -->
+  <div v-if="isImageModalOpen" class="image-modal" @click="closeImageModal">
+  <div class="image-modal-content" @click.stop>
+    <img :src="imgurl" alt="Download to View Scan Copy" class="modal-image" />
+    <div class="image-modal-buttons">
+      <button @click="prevImage" :disabled="currentImageIndex === 0">Prev</button>
+      <button @click="nextImage" :disabled="currentImageIndex === rsoImages.length - 1">Next</button>
+      <button @click="downloadImage(currentImageUrl)" class="download-btn">Download</button>
+      <button @click="closeImageModal" class="close-botn">Close</button>
+    </div>
   </div>
+</div>
 </template>
 
 <script>
@@ -99,9 +140,15 @@ export default {
       isImageModalOpen: false,
       currentImageUrl: '',
       imgurl: '',
+      // NEW: for multiple files
+    rsoImages: [],         // array of all image filenames
+    currentImageIndex: 0,  // track which image is showing
       names: {},
       userId: null,
       isAdmin: false,
+
+      showDeleteModal: false,
+      selectedRso: null,
     };
   },
   mounted() {
@@ -112,6 +159,112 @@ export default {
     this.fetchNames();
   },
   methods: {
+    formatInclusiveDates(dates) {
+  if (!dates) return '';
+
+  try {
+    const parsed = typeof dates === 'string'
+      ? JSON.parse(dates)
+      : dates;
+
+    if (!Array.isArray(parsed) || !parsed.length) return '';
+
+    const sortedDates = [...new Set(parsed)].sort();
+
+    const groups = [];
+    let start = sortedDates[0];
+    let previous = sortedDates[0];
+
+    const nextDay = (date) => {
+      const d = new Date(date + 'T00:00:00');
+      d.setDate(d.getDate() + 1);
+      return d.toISOString().split('T')[0];
+    };
+
+    for (let i = 1; i < sortedDates.length; i++) {
+      const current = sortedDates[i];
+
+      if (current === nextDay(previous)) {
+        previous = current;
+      } else {
+        groups.push({ start, end: previous });
+        start = current;
+        previous = current;
+      }
+    }
+
+    groups.push({ start, end: previous });
+
+    const formatDate = (date) => {
+      return new Date(date + 'T00:00:00')
+        .toLocaleDateString('en-US', {
+          month: 'short',
+          day: 'numeric',
+          year: 'numeric'
+        });
+    };
+
+    return groups.map(group => {
+      if (group.start === group.end) {
+        return formatDate(group.start);
+      }
+
+      const startDate = new Date(group.start + 'T00:00:00');
+      const endDate = new Date(group.end + 'T00:00:00');
+
+      if (startDate.getFullYear() === endDate.getFullYear() &&
+          startDate.getMonth() === endDate.getMonth()) {
+        return `${startDate.toLocaleDateString('en-US', {
+          month: 'short',
+          day: 'numeric'
+        })}-${endDate.getDate()}, ${endDate.getFullYear()}`;
+      }
+
+      return `${formatDate(group.start)} - ${formatDate(group.end)}`;
+
+    }).join(', ');
+
+  } catch (error) {
+    console.error('Invalid inclusive dates:', error);
+    return '';
+  }
+},
+      openDeleteModal(item) {
+
+        this.selectedRso = item;
+
+        this.showDeleteModal = true;
+    },
+
+    closeDeleteModal() {
+
+        this.showDeleteModal = false;
+
+        this.selectedRso = null;
+    },
+
+    async confirmDelete() {
+
+        try {
+
+            await axios.delete(
+                `${API_BASE_URL}/rso/${encodeURIComponent(this.selectedRso.rso_number)}`
+            );
+
+            // close modal
+            this.closeDeleteModal();
+
+            // reload list
+            this.fetchRso();
+
+        } catch (error) {
+
+            console.error(error);
+
+            alert('Failed to delete RSO.');
+
+        }
+    },
 
     async fetchData() {
       try {
@@ -174,11 +327,39 @@ export default {
       this.sortKey = key;
       this.sortOrder = this.sortOrder === 'asc' ? 'desc' : 'asc'; // Toggle order
     },
-    openImageModal(scanCopyUrl) {
-      this.currentImageUrl = scanCopyUrl;
-      this.imgurl=`${API_BASE_URL}/storage/RSO/${scanCopyUrl}`
-      this.isImageModalOpen = true;
-    },
+    // openImageModal(scanCopyUrl) {
+    //   this.currentImageUrl = scanCopyUrl;
+    //   this.imgurl=`${API_BASE_URL}/storage/RSO/${scanCopyUrl}`
+    //   this.isImageModalOpen = true;
+    // },
+    openImageModal(rso) {
+  // Combine main file + attachments
+  this.rsoImages = [];
+  if (rso) {
+    this.rsoImages.push(...rso); // rso_scan_copy is an array of files
+  }
+
+  this.currentImageIndex = 0;
+  this.currentImageUrl = this.rsoImages[0];
+  this.imgurl = `${API_BASE_URL}/storage/RSO/${this.currentImageUrl}`;
+  this.isImageModalOpen = true;
+},
+nextImage() {
+  if (this.currentImageIndex < this.rsoImages.length - 1) {
+    this.currentImageIndex++;
+    this.updateModalImage();
+  }
+},
+prevImage() {
+  if (this.currentImageIndex > 0) {
+    this.currentImageIndex--;
+    this.updateModalImage();
+  }
+},
+updateModalImage() {
+  this.currentImageUrl = this.rsoImages[this.currentImageIndex];
+  this.imgurl = `${API_BASE_URL}/storage/RSO/${this.currentImageUrl}`;
+},
     closeImageModal() {
       this.isImageModalOpen = false;
       this.currentImageUrl = '';
@@ -281,41 +462,61 @@ export default {
 
 .image-modal-buttons {
   display: flex;
+  flex-wrap: wrap; /* allow buttons to wrap on mobile */
   justify-content: center;
-  gap: 10px;
-  margin-top: 10px;
-  height: 30px;
-  width: auto;
-  font-size: 15px;
+  gap: 12px;
+  margin-top: 15px;
 }
 
-.download-btn, .close-botn {
-  padding: 10px 20px;
+.nav-btn, .action-btn {
+  padding: 10px 18px;
   border: none;
-  border-radius: 5px;
-  cursor: pointer;
+  border-radius: 6px;
   font-size: 15px;
+  cursor: pointer;
+  transition: all 0.2s ease;
 }
 
+/* Navigation buttons */
+.nav-btn {
+  background-color: #f0f0f0;
+  color: #333;
+}
+.nav-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.nav-btn:hover:not(:disabled) {
+  background-color: #e0e0e0;
+}
+
+/* Action buttons */
 .download-btn {
   background-color: #007bff;
-  color: white;
+  color: #fff;
 }
-
-.close-btn {
-  background-color: #6c757d;
-  color: white;
-}
-
 .download-btn:hover {
   background-color: #0056b3;
 }
 
+.close-btn {
+  background-color: #6c757d;
+  color: #fff;
+}
 .close-btn:hover {
   background-color: #545b62;
 }
 
-.edit-btn, .view-btn {
+/* Mobile-friendly: make buttons bigger on small screens */
+@media (max-width: 480px) {
+  .nav-btn, .action-btn {
+    flex: 1 1 45%; /* two buttons per row if needed */
+    font-size: 16px;
+    padding: 12px 0;
+  }
+}
+
+.edit-btn, .view-btn, .delete-btn {
   background-color: black;
   color: white;
   border: none;
@@ -328,7 +529,7 @@ export default {
   margin-bottom: 10px;
 }
 
-.edit-btn:hover, .view-btn:hover {
+.edit-btn:hover, .view-btn:hover, .delete-btn {
   background-color: #333;
 }
 
@@ -373,7 +574,53 @@ export default {
 .create-btn:hover {
   background-color: #333;
 }
+.modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0,0,0,0.5);
 
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    z-index: 999;
+}
+
+.delete-modal {
+    background: white;
+    padding: 24px;
+    border-radius: 12px;
+    width: 350px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+}
+
+.modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 20px;
+}
+
+.cancel-b0tn {
+    background: #ccc;
+    border: none;
+    padding: 10px 16px;
+    border-radius: 6px;
+    cursor: pointer;
+    color: black;
+}
+
+.confirm-btn {
+    background: #e53935;
+    color: white;
+    border: none;
+    padding: 10px 16px;
+    border-radius: 6px;
+    cursor: pointer;
+}
 /* Mobile responsiveness */
 @media (max-width: 768px) {
   .filter-section {

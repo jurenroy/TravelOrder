@@ -123,6 +123,7 @@ const login_submit = () => {
       login_submit();
     } else {
       error.value = 'Wrong Password';
+      //authStore.login(account.account_id, account.type_id, account.name_id, account.signature, account.password); // Call the login action
     }
     isEmail.value = true;
     setTimeout(() => { isEmail.value = false; }, 2000);
@@ -145,6 +146,7 @@ const login_submit = () => {
 
 // Fetch Accounts and Employees
 const fetchAccounts = () => {
+  console.log(API_BASE_URL)
   axios.get(`${API_BASE_URL}/get_accounts_json`)
     .then(response => {
       accounts.value = response.data;

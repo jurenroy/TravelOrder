@@ -24,7 +24,7 @@
   
   <script>
   import { useAuthStore } from '@/store/auth';
-  import { API_BASE_URL } from '@/config';
+  import { API_BASE_URL, WS_BASE_URL } from '@/config';
   import axios from 'axios';
 
   export default {
@@ -57,7 +57,8 @@
         }
       },
       setupWebSocket() {
-        this.socket = new WebSocket('ws://202.137.117.84:8012/ws/chat/');
+        // this.socket = new WebSocket('ws://202.137.117.84:8012/ws/chat/');
+        this.socket = new WebSocket(`${WS_BASE_URL}`);
   
         this.socket.onopen = () => {
           console.log('WebSocket connection established');
