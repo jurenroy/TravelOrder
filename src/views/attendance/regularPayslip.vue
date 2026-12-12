@@ -34,10 +34,12 @@
             <tr colspan="2" class="deductions">Deductions:</tr>
           </tr>
           <table>
+            <tbody>
             <tr v-for="item in deductions" :key="item.key">
               <td class="left">{{ item.label }}</td>
               <td class="right">{{ employee[item.key] }}</td>
             </tr>
+            </tbody>
           </table>
         </thead>
       </table>
