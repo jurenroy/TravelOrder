@@ -17,6 +17,7 @@
       </div>
 
       <table class="salary-table">
+        <tbody>
         <tr>
           <td>{{ employee.days }}</td>
           <td>x</td>
@@ -45,11 +46,13 @@
           <td colspan="4" class="right"></td>
           <td>{{ formatCurrency(employee.subtotal) }}</td>
         </tr>
+        </tbody>
       </table>
 
       <div class="deductions">
         <h4>Deductions:</h4>
         <table>
+          <tbody>
           <tr v-for="item in deductions" :key="item.key">
             <td class="left">{{ item.label }}</td>
             <td class="right">{{ formatCurrency(employee[item.key]) }}</td>
@@ -62,6 +65,7 @@
             <td>Total</td>
             <td class="right">{{ formatCurrency(employee.total) }}</td>
           </tr>
+          </tbody>
         </table>
       </div>
 
