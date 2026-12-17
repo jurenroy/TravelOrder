@@ -1,11 +1,11 @@
 <template>
     <div class="outer">
     <div class="form-container">
-      <h1 style="text-align: center; margin-top: -10px;">Leave Form Edit</h1>
+      <h1 style="text-align: center; margin-top: -10px;">Leave Form Edit </h1>
       <form @submit.prevent="submitForm">
         <div class="form-row">
           <!-- Name Dropdown -->
-          <div class="form-group">
+          <div class="form-group"> 
             <label for="name">Name {{ form.name }}</label>
             <select v-model="form.name_id" id="name" required>
               <option v-for="option in names" :key="option" :value="option.name_id">{{ option.last_name }}, {{ option.first_name }} {{ option.middle_init }}</option>
@@ -99,23 +99,20 @@
         <!-- Inclusive Dates -->
         <div class="form-row">
           <div class="form-group">
-            <label for="Inclusive Date">Inclusive Date  {{ isfromDB ? "("+weekdaysCountWithSuffix+")" : ''}}</label>    
-            <!-- Handle single date or date range -->
-            <!-- Conditional display for single date range or selected date -->
-            <div style="display: flex; flex-direction: row;">
-              <div v-if="!isSingleDate && startDate && !endDate && selectedDate" style="display: flex; flex-direction: row; position: absolute;">
-              <p style="margin-left: 10px; margin-top: 10px;user-select: none;pointer-events: none; position: relative;">{{formattedDateRange}}</p>
-              </div>
+          <label for="Inclusive Date">Inclusive Date ({{ weekdaysCountWithSuffix }})</label>    
+          <div style="display: flex; flex-direction: row;">
+            <div style="display: flex; flex-direction: row; background-color: white; border-radius: 10px; width: 100%;">
+              <p style="margin-left: 10px; margin-top: 10px;user-select: none;pointer-events: none; position: relative; width: 100%; height: auto;">{{formattedDateRange}}</p>
+              <input   type="date"
+                id="date-input"
+                v-model="selectedDate"
+                @change="handleDateChange"
+                style="outline: none; color: transparent; height: fit-content; width: 40px; border: none;"
+              />
+              </div>  
             
-            <div v-if="!isSingleDate && startDate && endDate" style="display: flex; flex-direction: row; position: absolute;">
-              <p style="margin-left: 10px; margin-top: 10px;user-select: none;pointer-events: none; position: relative;">{{formattedDateRange}}</p>
-            </div>
-            <div v-if="!isfromDB" style="display: flex; flex-direction: row; position: absolute;">
-              <p style="margin-left: 10px; margin-top: 10px;user-select: none;pointer-events: none; position: relative;">{{ dbdate }}</p>
-            </div>
-              <input type="date" id="date-input" v-model="selectedDate" @change="handleDateChange" style="outline: none; color: transparent; height: fit-content;"/>
-            </div>
           </div>
+        </div>
   
           <!-- Commutation Requested Checkbox -->
           <div class="form-group">
@@ -312,99 +309,163 @@ const isSickLeave = computed(() => {
 
     
        // Reactive references (equivalent to Vue 2's data)
-    const isSingleDate = ref(true);
     const selectedDate = ref('');
-    const startDate = ref(null);
-    const endDate = ref(null);
-    const weekdaysCount = ref(1);
+const selectedDates = ref([]);
+const weekdaysCount = ref(0);
 
-    // Computed property for weekdays count with suffix
-    const weekdaysCountWithSuffix = computed({
-      get: () => {
-        return `${weekdaysCount.value} ${weekdaysCount.value === 1 ? 'Day' : 'Days'}`;
-      },
-      set: (value) => {
-        const count = parseInt(value, 10);
-        if (!isNaN(count)) {
-          weekdaysCount.value = count;
-        }
-      }
+    // Weekdays count with suffix
+const weekdaysCountWithSuffix = computed(() => {
+  return `${weekdaysCount.value} ${
+    weekdaysCount.value === 1 ? 'Day' : 'Days'
+  }`;
+});
+
+// Format date as YYYY-MM-DD using local date values
+const toDateString = (date) => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+
+  return `${year}-${month}-${day}`;
+};
+
+// Format selected dates into readable ranges
+const formattedDateRange = computed(() => {
+  if (!selectedDates.value.length) return '';
+
+  const sortedDates = [...selectedDates.value].sort();
+
+  const ranges = [];
+  let start = sortedDates[0];
+  let end = sortedDates[0];
+
+  for (let i = 1; i < sortedDates.length; i++) {
+    const current = new Date(sortedDates[i] + 'T00:00:00');
+    const previous = new Date(sortedDates[i - 1] + 'T00:00:00');
+
+    const diffDays = Math.round(
+      (current - previous) / (1000 * 60 * 60 * 24)
+    );
+
+    if (diffDays === 1) {
+      end = sortedDates[i];
+    } else {
+      ranges.push({ start, end });
+      start = sortedDates[i];
+      end = sortedDates[i];
+    }
+  }
+
+  ranges.push({ start, end });
+
+  const formatDate = (date) => {
+    return new Date(date + 'T00:00:00').toLocaleDateString('en-US', {
+      month: 'long',
+      day: 'numeric',
+      year: 'numeric'
     });
+  };
 
-    // Computed property for formatted date range
-    const formattedDateRange = computed(() => {
-      if (!startDate.value) return '';
+  return ranges.map(({ start, end }) => {
+    const startDate = new Date(start + 'T00:00:00');
+    const endDate = new Date(end + 'T00:00:00');
 
-      const start = new Date(startDate.value);
-      const end = endDate.value ? new Date(endDate.value) : null;
+    if (start === end) {
+      return formatDate(start);
+    }
 
-      const formattedStart = `${start.toLocaleString('en-US', { month: 'long' })} ${start.getDate()}, ${start.getFullYear()}`;
+    if (
+      startDate.getMonth() === endDate.getMonth() &&
+      startDate.getFullYear() === endDate.getFullYear()
+    ) {
+      return `${startDate.toLocaleString('en-US', {
+        month: 'long'
+      })} ${startDate.getDate()}-${endDate.getDate()}, ${startDate.getFullYear()}`;
+    }
 
-      if (end) {
-        if (start.getMonth() === end.getMonth() && start.getFullYear() === end.getFullYear()) {
-          return `${start.toLocaleString('en-US', { month: 'long' })} ${start.getDate()}-${end.getDate()}, ${start.getFullYear()}`;
-        } else {
-          const formattedEnd = `${end.toLocaleString('en-US', { month: 'long' })} ${end.getDate()}, ${end.getFullYear()}`;
-          return `${formattedStart} - ${formattedEnd}`;
-        }
-      } else {
-        return formattedStart;
-      }
-    });
-    const isfromDB = ref(false)
+    return `${formatDate(start)} - ${formatDate(end)}`;
+  }).join(', ');
+});
 
-    // Method to handle date changes
-    const handleDateChange = () => {
-      const selected = new Date(selectedDate.value);
-      isfromDB.value = true
-      if (!startDate.value) {
-        startDate.value = selected;
-        isSingleDate.value = false; // Switch to date range mode
-      } else if (isSingleDate.value) {
-        startDate.value = selected;
-        endDate.value = null;
-      } else {
-        if (selected < startDate.value) {
-          startDate.value = selected;
-          endDate.value = null;
-        } else if (selected > startDate.value) {
-          endDate.value = selected;
-          weekdaysCount.value = calculateWeekdays(startDate.value, endDate.value);
-        } else {
-          startDate.value = selected;
-          endDate.value = null;
-          weekdaysCount.value = 0;
-        }
-      }
-      if (startDate.value && endDate.value) {
-        weekdaysCount.value = calculateWeekdays(startDate.value, endDate.value);
-      } else {
-        weekdaysCount.value = 1; // Reset to 1 for a single date or incomplete range
-      }
-      console.log('yawa')
-      // Now assign the computed values to form
-      
-        form.value.dates = formattedDateRange.value;
-        form.value.days = weekdaysCountWithSuffix.value;
-      
-      
-    };
+// Calculate selected weekdays only
+const calculateWeekdays = (dates) => {
+  return dates.filter(date => {
+    const day = new Date(date + 'T00:00:00').getDay();
+    return day !== 0 && day !== 6;
+  }).length;
+};
 
-    // Function to calculate weekdays between two dates
-    const calculateWeekdays = (start, end) => {
-      let count = 0;
-      let current = new Date(start);
-      end = new Date(end);
-      while (current <= end) {
-        const dayOfWeek = current.getDay();
-        if (dayOfWeek !== 0 && dayOfWeek !== 6) {
-          count++;
-        }
-        current.setDate(current.getDate() + 1);
-      }
-      return count;
-    };
+// Handle individual date selection
+const handleDateChange = () => {
+  if (!selectedDate.value) return;
 
+  const selected = selectedDate.value;
+
+  const index = selectedDates.value.indexOf(selected);
+
+  if (index !== -1) {
+    // Remove date if already selected
+    selectedDates.value.splice(index, 1);
+  } else {
+    // Add date if not yet selected
+    selectedDates.value.push(selected);
+  }
+
+  // Recalculate weekdays
+  weekdaysCount.value = calculateWeekdays(selectedDates.value);
+
+  // Update form
+  form.value.dates = formattedDateRange.value;
+  form.value.days = weekdaysCountWithSuffix.value;
+
+  // Reset input so the same date can be selected again
+  selectedDate.value = '';
+};
+
+const parseDatesFromDB = (dateString) => {
+  if (!dateString) return [];
+
+  const dates = [];
+
+  const regex = /([A-Za-z]+)\s+(\d{1,2})(?:-(\d{1,2}))?,\s*(\d{4})(?:\s*-\s*([A-Za-z]+)\s+(\d{1,2}),\s*(\d{4}))?/g;
+
+  let match;
+
+  while ((match = regex.exec(dateString)) !== null) {
+    const [, startMonth, startDay, endDay, startYear,
+      endMonth, crossEndDay, crossEndYear] = match;
+
+    const start = new Date(
+      `${startMonth} ${startDay}, ${startYear}`
+    );
+
+    let end;
+
+    if (crossEndDay) {
+      end = new Date(
+        `${endMonth} ${crossEndDay}, ${crossEndYear}`
+      );
+    } else {
+      end = new Date(
+        `${startMonth} ${endDay || startDay}, ${startYear}`
+      );
+    }
+
+    // Expand range into individual dates
+    const current = new Date(
+      start.getFullYear(),
+      start.getMonth(),
+      start.getDate()
+    );
+
+    while (current <= end) {
+      dates.push(toDateString(current));
+      current.setDate(current.getDate() + 1);
+    }
+  }
+
+  return [...new Set(dates)].sort();
+};
     
   
       // Static data for dropdowns
@@ -454,41 +515,27 @@ const isSickLeave = computed(() => {
 
     // Function to fetch names
     const fetchNames = async () => {
-      try {
-        const response = await axios.get(`${API_BASE_URL}/get_names_json`);
-        if(parseInt(authStore.name_id) !== parseInt(76)){
-          console.log(authStore.name_id)
-          names.value = response.data.filter(nem => nem.name_id == authStore.name_id); // assuming the response is an array
-        }else{
-          names.value = response.data; // assuming the response is an array
-        }
-        
-      } catch (error) {
-        console.error('Error fetching names:', error);
-      }
-    };
+  try {
+    const response = await axios.get(`${API_BASE_URL}/get_reference_data/`);
 
-    // Function to fetch positions
-    const fetchPositions = async () => {
-      try {
-        const response = await axios.get(`${API_BASE_URL}/get_positions_json`);
-        positions.value = response.data; // assuming the response is an array
-        console.log(response.data)
-      } catch (error) {
-        console.error('Error fetching positions:', error);
-      }
-    };
+    const data = response.data;
 
-    // Function to fetch employees
-    const fetchEmployees = async () => {
-      try {
-        const response = await axios.get(`${API_BASE_URL}/get_employees_json`);
-        employees.value = response.data; // assuming the response is an array
-        console.log(response.data)
-      } catch (error) {
-        console.error('Error fetching employees:', error);
-      }
-    };
+    names.value = data.names;
+    employees.value = data.employees;
+    positions.value = data.positions;
+
+    // Filter names based on logged-in user's name_id
+    if (![76, 97].includes(parseInt(authStore.name_id))) {
+
+      names.value = names.value.filter(
+        nem => parseInt(nem.name_id) === parseInt(authStore.name_id)
+      );
+    }
+
+  } catch (error) {
+    console.error('Error fetching reference data:', error);
+  }
+};
 
     // Method to find the selected employee and update their position
 const findEmployeeAndPosition = async () => {
@@ -525,8 +572,6 @@ const findEmployeeAndPosition = async () => {
       // Set today's date
       onMounted(() => {
         fetchNames();
-        fetchPositions();
-        fetchEmployees();
         fetchLeaveFormData();
         findEmployeeAndPosition();
         
@@ -534,6 +579,10 @@ const findEmployeeAndPosition = async () => {
   
       // Handle form submission
       const submitForm = () => {
+        if (!selectedDates.value.length) {
+  alert('Please select at least one date.');
+  return;
+}
         formDisable.value = true
         pleaseWait.value = true
         loadis.value = true
@@ -590,7 +639,10 @@ const findEmployeeAndPosition = async () => {
       form.value.dateToday = order.date.split(' ')[0];
       form.value.type = order.type;
       updateLeaveDescriptions()
-      if (order.type.includes(["Vacation Leave", "Wellness Leave"])){
+      if (
+        ["Vacation Leave", "Special Privilege Leave", "Wellness Leave"]
+          .includes(order.type)
+      ) {
         // Assign the relevant part of the detail to form.value.detail
       if (order.detail.includes("Within the Philippines")) {
           form.value.detail = "Within the Philippines"; // Set the detail
@@ -619,8 +671,19 @@ const findEmployeeAndPosition = async () => {
       // console.log(form.value.dates)
       // selectedDate.value = order.dates;
       // formattedDateRange.value = order.dates;
-      dbdate.value = order.dates;
-      console.log(dbdate.value)
+      // Restore previously saved dates
+dbdate.value = order.dates || '';
+
+const parsedDates = parseDatesFromDB(order.dates);
+
+selectedDates.value = parsedDates;
+
+// Recalculate weekdays
+weekdaysCount.value = calculateWeekdays(parsedDates);
+
+// Restore form values
+form.value.dates = order.dates || '';
+form.value.days = weekdaysCountWithSuffix.value;
       form.value.commutation = order.commutation;
       formattedSalary.value = order.applicant;
     };
@@ -634,10 +697,9 @@ const findEmployeeAndPosition = async () => {
         leaveDescriptions,
         updateLeaveDescriptions,
         submitForm,
-        isSingleDate,
+        selectedDates,
+        calculateWeekdays,
         selectedDate,
-        startDate,
-        endDate,
         weekdaysCount,
         weekdaysCountWithSuffix,
         formattedDateRange,
@@ -653,8 +715,8 @@ const findEmployeeAndPosition = async () => {
         populateFormData,
         isSickLeave,
         dbdate,
-        isfromDB,
-        cancelEdit
+        cancelEdit,
+        parseDatesFromDB
       };
     },
   };

@@ -32,10 +32,19 @@
             {{ period.label }}
         </option>
     </select>
-    <select v-model="selectedCutoff" @change="fetchSummary">
-  <option value="all">All</option>
-  <option value="first">First Cutoff (1-15)</option>
-  <option value="second">Second Cutoff (16-End)</option>
+    <!-- CUTOFF -->
+<select v-model="selectedCutoff" @change="fetchSummary">
+    <option value="all">All Cutoffs</option>
+    <option value="first">First Cutoff (1-15)</option>
+    <option value="second">Second Cutoff (16-End)</option>
+</select>
+
+<!-- EMPLOYEE STATUS -->
+<select v-model="selectedStatus" @change="fetchSummary">
+    <option value="all">All Employees</option>
+    <option value="0">COS</option>
+    <option value="1">Regular</option>
+    <option value="2">Others</option>
 </select>
 
 </div>
@@ -492,7 +501,7 @@ export default {
         const now = new Date();
         return {
             selectedCutoff: 'all',
-
+            selectedStatus: 'all',
             employees: [],
 
             loading: false,
@@ -782,7 +791,7 @@ export default {
             try {
 
                 const url =
-                    `${API_BASE_URL}/summary/${this.month}/${this.year}/${this.selectedCutoff}`;
+    `${API_BASE_URL}/summary/${this.month}/${this.year}/${this.selectedCutoff}/${this.selectedStatus}`;
 
 
                 const response =

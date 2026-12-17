@@ -343,7 +343,7 @@
     font-size: 12px; /* Optional: font size */
     color: #fff; /* Optional: text color */
   }
-}
+
 /* Styles for the sidebar as a footer on mobile */
 aside.mobile-footer {
   position: fixed;

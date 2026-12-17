@@ -291,7 +291,7 @@
                   </div>
                   </div>
                 </td>
-                <td class="status-actions" v-if="item.name_id == this.nameId || this.nameId == 76">
+                <td class="status-actions" v-if="item.name_id == this.nameId || this.nameId == 76 || this.nameId == 97">
                   <button v-if="selectedTravelOrderIdEdit != item.leaveform_id" @click="edit(item.leaveform_id)">Edit</button>
                   <img src="/src/assets/canceledit.png" v-if="selectedTravelOrderIdEdit == item.leaveform_id" @click="closeEdit" class="action-icon"/>
                 </td>
@@ -334,7 +334,7 @@
                     Recommend
                   </button>
                 </td>
-                <td v-if="((nameId == 20 || nameId == 76) && !item.appsig)" class="status-actions">
+                <td v-if="((nameId == 98 || nameId == 76) && !item.appsig)" class="status-actions">
                   <button 
                     @click="approve(item.leaveform_id,item.type)"
                     :style="{

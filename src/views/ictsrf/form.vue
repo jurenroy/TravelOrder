@@ -155,14 +155,14 @@ const fetchNames = async () => {
     const fetchedNames = response.data;
 
     names.value = fetchedNames
-      .filter((name) => name.name_id == nameId)
-      .map((person) => ({
-        ...person,
-        last_name: person.last_name.toUpperCase(),
-        first_name: person.first_name.toUpperCase(),
-        middle_init: person.middle_init.toUpperCase() || '',
-      }))
-      .sort((a, b) => a.last_name.localeCompare(b.last_name));
+  .filter((name) => [76, 77, 95].includes(nameId) || name.name_id == nameId)
+  .map((person) => ({
+    ...person,
+    last_name: person.last_name.toUpperCase(),
+    first_name: person.first_name.toUpperCase(),
+    middle_init: person.middle_init?.toUpperCase() || '',
+  }))
+  .sort((a, b) => a.last_name.localeCompare(b.last_name));
   } catch (error) {
     console.error('Error fetching names:', error);
   }

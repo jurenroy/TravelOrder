@@ -212,20 +212,7 @@
         <button class="action-button2" @click="editPopupVisible = false">Cancel</button>
       </div>
     </div>
-    <div class="form-group">
-      <label class="left-label">Status:</label>
-      <select v-model="selectedStatusForEdit" class="right-select">
-        <option value="">Pending</option>
-        <option value="On-going">On-going</option>
-        <option value="Done">Done</option>
-      </select>
-    </div>
-    <div class="button-group">
-      <button class="action-button2" @click="updateService">Update</button>
-      <button class="action-button2" @click="editPopupVisible = false">
-        Cancel
-      </button>
-    </div>
+    
   </div>
 
   <div class="popup-overlay" v-if="isPopupVisible">

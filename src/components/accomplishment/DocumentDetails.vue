@@ -103,7 +103,7 @@
         </button>
       </div>
       <div v-if="document.type === 'report'" class="document-section">
-        <button class="view-btn" @click="openPassSlip(document)">
+        <button class="view-btn" @click="openReport(document)">
           View PDF
         </button>
       </div>
@@ -204,7 +204,7 @@
         </div>
     </div>
 </div>
-<passslippdf v-if="selectedPDFtype == 'passslip'" :names="names.flat()" :selectedPDF="selectedPassslipId" />
+<passslippdf v-if="selectedPDFtype == 'passslip'" :names="names?.flat()" :selectedPDF="selectedPassslipId" />
   
 </template>
 
